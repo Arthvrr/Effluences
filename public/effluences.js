@@ -191,6 +191,55 @@ export async function dayHours(lib, date, lang = 'fr') {
   } catch { return undefined; }
 }
 
+// ---------- fermetures exceptionnelles ----------
+// On compare chaque jour des semaines à venir aux horaires « habituels » de ce jour de la semaine
+// (les plus fréquents sur 5 semaines). Fermé alors que d'habitude ouvert = fermeture exceptionnelle ;
+// ouvert moins longtemps = horaires réduits.
+const EXC_WEEKS = 5;
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const openMinutes = (times) => {
+  if (!times) return 0;
+  let m = 0;
+  for (let i = 0; i + 1 < times.length; i += 2) {
+    const [ah, am] = times[i].split(':').map(Number), [bh, bm] = times[i + 1].split(':').map(Number);
+    m += (bh * 60 + bm) - (ah * 60 + am);
+  }
+  return m;
+};
+/**
+ * { days: [{ date: 'YYYY-MM-DD', kind: 'closed' | 'reduced', times, usual }], usualOpenDows: [0-6] } pour les semaines à venir
+ * (usualOpenDows : jours de la semaine habituellement ouverts, 0 = lundi ; sert à regrouper les périodes).
+ */
+export async function upcomingExceptions(lib, lang = 'fr') {
+  const none = { days: [], usualOpenDows: [] };
+  if (!lib.token) return none;
+  const weeks = await Promise.all(Array.from({ length: EXC_WEEKS }, (_, o) => timetableWeek(lib, lang, o).catch(() => null)));
+  const monday = mondayOf(new Date());
+  const days = [];
+  weeks.forEach((tt, o) => (tt?.times || []).forEach((times, i) => {
+    const d = new Date(monday); d.setDate(d.getDate() + o * 7 + i);
+    days.push({ date: isoDay(d), dow: i, times: times && times.length ? times : null });
+  }));
+  if (!days.length) return none;
+  const usual = {};
+  for (let dow = 0; dow < 7; dow++) {
+    const counts = new Map();
+    days.filter((d) => d.dow === dow).forEach((d) => { const k = JSON.stringify(d.times); counts.set(k, (counts.get(k) || 0) + 1); });
+    // le plus fréquent ; à égalité, le plus large (les fêtes ferment, elles n'élargissent pas)
+    const best = [...counts.entries()].sort((a, b) => b[1] - a[1] || openMinutes(JSON.parse(b[0])) - openMinutes(JSON.parse(a[0])))[0];
+    usual[dow] = best ? JSON.parse(best[0]) : null;
+  }
+  const today = isoDay(new Date());
+  const list = days.filter((d) => d.date >= today).flatMap((d) => {
+    const u = usual[d.dow];
+    if (!u) return []; // fermé d'habitude ce jour-là (ex. dimanche) : rien d'exceptionnel
+    if (!d.times) return [{ date: d.date, kind: 'closed', times: null, usual: u }];
+    if (openMinutes(d.times) < openMinutes(u)) return [{ date: d.date, kind: 'reduced', times: d.times, usual: u }];
+    return [];
+  });
+  return { days: list, usualOpenDows: Object.keys(usual).filter((k) => usual[k]).map(Number) };
+}
+
 /**
  * Données en direct d'une biblio : { occupancy: 0-100 | null, forecast: [{ time, value }], state: { code, label } | null,
  * week: [{ day, times: ['09:00','13:00',...] | null, today }] | null, updatedAt }.

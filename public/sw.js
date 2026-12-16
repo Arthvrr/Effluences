@@ -1,8 +1,8 @@
 // Service worker d'effluences : rend l'app installable et utilisable sans réseau (coquille de l'app).
 // - fichiers du site : réseau d'abord (mises à jour immédiates), cache si hors ligne ;
-// - librairie de carte (unpkg) : cache d'abord ;
+// - librairie de carte (unpkg) et polices (Google Fonts) : cache d'abord ;
 // - API Affluences et fond de carte : jamais mis en cache ici (données en direct).
-const CACHE = 'effluences-v1';
+const CACHE = 'effluences-v2';
 const SHELL = [
   './', 'index.html', 'effluences.js', 'libraries.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  if (url.hostname === 'unpkg.com') {
+  if (['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
