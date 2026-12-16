@@ -18,6 +18,13 @@
   })();
 </script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="effluences">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f766e'/%3E%3Cpath d='M7 13c3-3 6 3 9 0s6 3 9 0M7 19c3-3 6 3 9 0s6 3 9 0' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -86,8 +93,13 @@
     .lang-switch button { padding: 4px 8px; }
     .validate-btn { width: 34px; height: 34px; padding: 0; justify-content: center; }
     .validate-btn span { display: none; }
+    .install-btn { width: 34px; height: 34px; padding: 0; justify-content: center; }
     .mini { justify-self: end; font-size: 13px; padding-left: 12px; overflow: hidden; }
     .nav.show-mini .brand-name { display: none; }
+    .mini { display: none; min-width: 0; }
+    .nav.show-mini .mini { display: flex; }
+    .nav-in { grid-template-columns: auto 1fr auto; }
+    .nav-right { justify-self: end; }
     .mini span:not(:first-child):not(.go) { display: none; }
   }
 
@@ -207,6 +219,16 @@
 
   .form-msg { text-align: center; color: var(--warn); font-size: 13.5px; margin-top: 12px; font-weight: 550; }
   .form-msg:empty { display: none; }
+  .hours-msg { max-width: 940px; margin: 14px auto 0; text-align: left; background: var(--warn-soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 18px; padding: 14px 18px; }
+  .hours-msg:empty { display: none; }
+  .hours-msg h4 { margin: 0 0 4px; font-size: 15px; color: var(--warn); }
+  .hours-msg p { margin: 0 0 6px; font-size: 13.5px; color: var(--ink-2); }
+  .hours-msg ul { margin: 0 0 10px; padding-left: 18px; font-size: 14px; }
+  .hours-msg li { margin: 2px 0; }
+  .hours-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hours-actions button { border: 0; border-radius: 10px; padding: 8px 14px; font-size: 13.5px; font-weight: 650; }
+  .hours-actions .primary { background: var(--ink); color: var(--bg); }
+  .hours-actions .secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); }
 
   /* mobile : barre verticale, panneaux en ligne */
   @media (max-width: 760px) {
@@ -268,6 +290,10 @@
   .bars { display: flex; align-items: flex-end; gap: 2px; height: 34px; }
   .bar-i { flex: 1; border-radius: 3px 3px 1px 1px; background: var(--accent); opacity: .8; min-width: 2px; }
   .bar-i.zero { background: var(--line); opacity: 1; }
+  .bar-i.closed { height: 100% !important; opacity: 1; border-radius: 3px; background: repeating-linear-gradient(135deg, var(--surface-2) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--line); }
+  .axis .closed-tag { color: var(--muted); font-style: italic; }
+  .hours-line { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+  .hours-line.is-closed { color: var(--warn); font-weight: 600; }
   .bar-i:hover { opacity: 1; }
   .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
@@ -332,10 +358,13 @@
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px); background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; opacity: 0; transition: .22s; pointer-events: none; z-index: 50; box-shadow: var(--shadow-lg); }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   /* ---------- vues : places libres / carte ---------- */
-  .view-switch { display: inline-flex; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 4px; margin: 18px auto 0; }
+  .hero-actions { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .hero.compact-hero .hero-actions { margin-top: 14px; }
+  .now-btn { border: 0; border-radius: 999px; padding: 12px 18px; font-weight: 700; font-size: 14px; color: var(--accent-ink); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 65%, var(--accent-2))); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .now-btn:hover { filter: brightness(1.07); }
+  .view-switch { display: inline-flex; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 4px; }
   .view-switch button { border: 0; background: transparent; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 650; color: var(--ink-2); display: inline-flex; gap: 7px; align-items: center; }
   .view-switch button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
-  .hero.compact-hero .view-switch { margin-top: 14px; }
 
   /* recherches récentes */
   .recent { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 14px auto 0; max-width: 940px; }
@@ -406,6 +435,37 @@
   .pop-actions .primary { background: var(--ink); color: var(--bg); }
   .pop-actions .secondary { background: var(--surface-2); color: var(--ink); }
   .map-note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+  /* prévisions d'affluence */
+  .fc { margin-top: 12px; }
+  .fc-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .fc-bars { display: flex; gap: 6px; align-items: flex-end; }
+  .fc-i { flex: 1; display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fc-i b { color: var(--ink); font-size: 11.5px; }
+  .fc-bar { width: 100%; height: 34px; background: var(--surface-2); border-radius: 5px; display: flex; align-items: flex-end; overflow: hidden; }
+  .fc-bar i { display: block; width: 100%; background: var(--c); border-radius: 5px 5px 0 0; }
+
+  /* mode groupe */
+  .group-mode { margin-top: 16px; }
+  .group-mode[hidden] { display: none; }
+  .gwin { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+  .gwin-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; }
+  .gwin-head b { font-variant-numeric: tabular-nums; }
+  .gwin-seats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .gwin-seats a { text-decoration: none; font-size: 12.5px; font-weight: 600; padding: 4px 9px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-soft-ink); }
+  .gwin-seats a:hover { background: var(--accent); color: var(--accent-ink); }
+
+  /* partage */
+  .share-ic { border: 0; background: transparent; width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; color: var(--muted); flex: none; padding: 0; }
+  .share-ic:hover { background: var(--surface-2); color: var(--ink); }
+  .seat .wins { align-items: center; }
+  .share-menu { position: fixed; z-index: 60; min-width: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-lg); padding: 6px; animation: pop .14s ease-out; }
+  .share-menu button, .share-menu a { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--ink); text-align: left; }
+  .share-menu button:hover, .share-menu a:hover { background: var(--surface-2); }
+  .share-menu .ic { width: 22px; text-align: center; }
+
+  /* installation */
+  .install-btn[hidden] { display: none; }
+
   #map.map-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.6); }
   #map .leaflet-tile-pane { filter: saturate(.75); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -421,6 +481,10 @@
     </a>
     <button type="button" class="mini" id="mini" data-i18n-aria="miniAria"></button>
     <div class="nav-right">
+      <button type="button" class="validate-btn install-btn" id="installBtn" data-i18n-title="installTitle" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3"/></svg>
+        <span data-i18n="install"></span>
+      </button>
       <a class="validate-btn" id="validateBtn" target="_blank" rel="noopener" data-i18n-title="validateTitle">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>
         <span data-i18n="validate"></span>
@@ -483,6 +547,10 @@
             <div><b data-i18n="peopleTitle"></b><small data-i18n="peopleSub"></small></div>
             <div class="stepper"><button type="button" data-step="-1" data-i18n-aria="minusAria">−</button><output id="people">1</output><button type="button" data-step="1" data-i18n-aria="plusAria">+</button></div>
           </div>
+          <div class="group-mode" id="groupMode" hidden>
+            <p class="sub-h" data-i18n="gmTitle"></p>
+            <div class="opts" id="gmOpts"></div>
+          </div>
           <p class="hint" style="margin:14px 0 0" data-i18n="peopleHint"></p>
           <div class="pop-foot"><span></span><button type="button" class="ok-btn" data-next="where" data-i18n="next"></button></div>
         </div>
@@ -509,11 +577,15 @@
       </button>
     </div>
     <div class="form-msg" id="formMsg" role="alert"></div>
+    <div class="hours-msg" id="hoursMsg" role="alert"></div>
   </form>
   <div class="recent" id="recent"></div>
+  <div class="hero-actions">
+  <button type="button" class="now-btn" id="nowBtn" data-i18n="nowBtn" data-i18n-title="nowTitle"></button>
   <div class="view-switch" role="tablist">
     <button type="button" role="tab" data-view="list"><span aria-hidden="true">🔎</span><span data-i18n="viewList"></span></button>
     <button type="button" role="tab" data-view="map"><span aria-hidden="true">🗺️</span><span data-i18n="viewMap"></span></button>
+  </div>
   </div>
 </section>
 
@@ -566,7 +638,7 @@ const I18N = {
     clear: 'Effacer', next: 'Suivant', search: 'Rechercher',
     hoursTitle: 'À quelle heure ?', hoursHint: 'On cherche les places libres dans cette plage.', from: 'De', to: 'À',
     durTitle: 'Combien de temps au minimum ?', durHint: "Durée minimale d'une plage libre continue sur le même poste.",
-    peopleTitle: 'Personnes', peopleSub: 'Sur le même poste ou la même table', minusAria: 'Une personne de moins', plusAria: 'Une personne de plus',
+    peopleTitle: 'Personnes', peopleSub: 'Combien vous êtes', minusAria: 'Une personne de moins', plusAria: 'Une personne de plus',
     peopleHint: "Pour réviser à plusieurs, active aussi « Groupe » dans « Où » : ce sont les tables et salles de travail en groupe.",
     seatType: 'Type de place', libraries: 'Bibliothèques', libFilter: 'Rechercher une bibli…', libFilterAria: 'Rechercher une bibliothèque',
     all: 'Toutes', none: 'Aucune', loading: 'Chargement…', libsError: 'Impossible de charger la liste.',
@@ -579,6 +651,27 @@ const I18N = {
     mapTitle: 'Affluence en direct', mapSub: (t) => `Taux d'occupation mesuré par Affluences · mis à jour à ${t}`, mapLoading: "Chargement de l'affluence…",
     legendLow: 'Calme', legendMid: 'Animé', legendHigh: 'Bondé', legendClosed: 'Fermé ou inconnu',
     occupied: (n) => `${n} % occupé`, noLive: 'Pas de mesure en direct', hoursWeek: 'Horaires de la semaine', closed: 'Fermé',
+    nowBtn: '⚡ Maintenant', nowTitle: "Places libres de maintenant jusqu'à la fermeture", nowClosed: 'Toutes les biblis choisies sont fermées pour le reste de la journée.', nowHead: "maintenant, jusqu'à la fermeture",
+    forecast: 'Prévisions', gmTitle: 'Comment vous installer ?',
+    gmSeat: ['Sur le même poste ou la même table', 'Tables et salles de groupe'], gmRoom: ['Côte à côte dans la même salle', (n) => `${n} postes libres en même temps, réservés chacun de son côté`],
+    peopleRoom: (n) => `${n} pers. · côte à côte`, roomsWord: (n) => (n > 1 ? 'salles' : 'salle'),
+    groupRooms: (n, p) => (n > 1 ? `salles pour être ${p} côte à côte` : `salle pour être ${p} côte à côte`),
+    together: 'places ensemble', groupWin: (n) => `${n} places libres tout du long`,
+    shareSearch: (what, d, a, b) => `📚 ${what} en bibli à Padoue — ${d}, ${a}–${b}`,
+    shareSeat: (seat, lib, d, a, b) => `🪑 ${seat} à ${lib} — ${d}, ${a}–${b}. Réserve ici :`,
+    shareGroup: (n, room, lib, d, a, b) => `👥 ${n} places côte à côte (${room}, ${lib}) — ${d}, ${a}–${b}`,
+    shareCopy: 'Copier le lien', shareMore: 'Plus…', shareSeatAria: 'Partager ce créneau',
+    install: 'Installer', installTitle: 'Installer effluences sur ton téléphone', iosInstall: "Sur iPhone : touche Partager ⬆︎ puis « Sur l'écran d'accueil ».",
+    offline: (x) => `📴 Hors ligne : résultats enregistrés à ${x}, ils ne sont peut-être plus à jour.`, offlineNone: "Tu es hors ligne et aucune recherche n'est enregistrée.",
+    dayToday: "aujourd'hui", dayTomorrow: 'demain', onDay: (d) => `le ${d}`,
+    hClosedDay: (l, d) => `${l} est fermée ${d}.`, hOpens: (l, x, d) => `${l} n'ouvre qu'à ${x} ${d}.`,
+    hCloses: (l, x, d) => `${l} ferme à ${x} ${d}.`, hGap: (l, a, b, d) => `${l} est fermée de ${a} à ${b} ${d}.`,
+    hTitle: 'Ces horaires ne marchent pas', hIntroOne: "La bibliothèque choisie n'est pas ouverte sur toute ta plage horaire :",
+    hIntroMany: "Aucune des bibliothèques choisies n'est ouverte sur toute ta plage horaire :", hMore: (n) => `… et ${pl(n, 'autre', 'autres')}`,
+    hAdjust: (a, b) => `Ajuster à ${a}–${b}`, hAnyway: 'Chercher quand même', hChecking: 'Vérification des horaires…',
+    sClosed: 'fermée', sOpens: (x) => `ouvre à ${x}`, sCloses: (x) => `ferme à ${x}`, sGap: (a, b) => `fermée ${a}–${b}`,
+    hNotice: (list) => `🕘 Pas ouvertes sur toute ta plage : ${list}.`,
+    openHours: (h) => `🕘 Ouvert ${h}`, closedDay: '🕘 Fermé ce jour-là', closedSlot: 'fermé',
     seeSeats: 'Voir les places libres', leastBusy: 'Les moins remplies maintenant', onAffluences: 'Affluences ↗',
     mapNote: "Le taux d'occupation vient des capteurs d'Affluences (le même que sur leur app). Les réservations sont un autre indicateur : une biblio peut être calme mais déjà toute réservée.",
     cats: { seat: 'Place assise', group: 'Groupe', pc: 'Poste PC', guest: 'Ospiti (externes)', accessible: 'Accessible', staff: 'Staff / doctorants' },
@@ -626,7 +719,7 @@ const I18N = {
     clear: 'Clear', next: 'Next', search: 'Search',
     hoursTitle: 'What time?', hoursHint: "We'll look for free seats within this range.", from: 'From', to: 'To',
     durTitle: 'For how long, at least?', durHint: 'Minimum length of a continuous free slot on the same seat.',
-    peopleTitle: 'People', peopleSub: 'At the same seat or table', minusAria: 'One person less', plusAria: 'One person more',
+    peopleTitle: 'People', peopleSub: 'How many of you', minusAria: 'One person less', plusAria: 'One person more',
     peopleHint: 'Studying as a group? Also turn on “Group” under “Where”: those are group tables and study rooms.',
     seatType: 'Seat type', libraries: 'Libraries', libFilter: 'Search a library…', libFilterAria: 'Search a library',
     all: 'All', none: 'None', loading: 'Loading…', libsError: "Couldn't load the list.",
@@ -639,6 +732,27 @@ const I18N = {
     mapTitle: 'Live occupancy', mapSub: (t) => `Occupancy measured by Affluences · updated at ${t}`, mapLoading: 'Loading occupancy…',
     legendLow: 'Quiet', legendMid: 'Busy', legendHigh: 'Packed', legendClosed: 'Closed or unknown',
     occupied: (n) => `${n}% full`, noLive: 'No live data', hoursWeek: 'Opening hours this week', closed: 'Closed',
+    nowBtn: '⚡ Now', nowTitle: 'Free seats from now until closing', nowClosed: 'All the libraries you picked are closed for the rest of the day.', nowHead: 'now, until closing',
+    forecast: 'Forecast', gmTitle: 'How do you want to sit?',
+    gmSeat: ['At the same seat or table', 'Group tables and rooms'], gmRoom: ['Side by side in the same room', (n) => `${n} seats free at the same time, each booked separately`],
+    peopleRoom: (n) => `${n} people · side by side`, roomsWord: (n) => (n > 1 ? 'rooms' : 'room'),
+    groupRooms: (n, p) => (n > 1 ? `rooms for ${p} side by side` : `room for ${p} side by side`),
+    together: 'seats together', groupWin: (n) => `${n} seats free the whole time`,
+    shareSearch: (what, d, a, b) => `📚 ${what} in Padua libraries — ${d}, ${a}–${b}`,
+    shareSeat: (seat, lib, d, a, b) => `🪑 ${seat} at ${lib} — ${d}, ${a}–${b}. Book it here:`,
+    shareGroup: (n, room, lib, d, a, b) => `👥 ${n} seats side by side (${room}, ${lib}) — ${d}, ${a}–${b}`,
+    shareCopy: 'Copy link', shareMore: 'More…', shareSeatAria: 'Share this slot',
+    install: 'Install', installTitle: 'Install effluences on your phone', iosInstall: 'On iPhone: tap Share ⬆︎ then “Add to Home Screen”.',
+    offline: (x) => `📴 Offline: results saved at ${x}, they may be out of date.`, offlineNone: "You're offline and no search is saved.",
+    dayToday: 'today', dayTomorrow: 'tomorrow', onDay: (d) => `on ${d}`,
+    hClosedDay: (l, d) => `${l} is closed ${d}.`, hOpens: (l, x, d) => `${l} only opens at ${x} ${d}.`,
+    hCloses: (l, x, d) => `${l} closes at ${x} ${d}.`, hGap: (l, a, b, d) => `${l} is closed from ${a} to ${b} ${d}.`,
+    hTitle: "These hours don't work", hIntroOne: "The library you picked isn't open for your whole time range:",
+    hIntroMany: "None of the libraries you picked is open for your whole time range:", hMore: (n) => `… and ${pl(n, 'other', 'others')}`,
+    hAdjust: (a, b) => `Adjust to ${a}–${b}`, hAnyway: 'Search anyway', hChecking: 'Checking opening hours…',
+    sClosed: 'closed', sOpens: (x) => `opens at ${x}`, sCloses: (x) => `closes at ${x}`, sGap: (a, b) => `closed ${a}–${b}`,
+    hNotice: (list) => `🕘 Not open for your whole range: ${list}.`,
+    openHours: (h) => `🕘 Open ${h}`, closedDay: '🕘 Closed that day', closedSlot: 'closed',
     seeSeats: 'See free seats', leastBusy: 'Least busy right now', onAffluences: 'Affluences ↗',
     mapNote: 'Occupancy comes from Affluences sensors (same as in their app). Bookings are a different measure: a library can be quiet yet fully booked.',
     cats: { seat: 'Seat', group: 'Group', pc: 'PC station', guest: 'Guests (external)', accessible: 'Accessible', staff: 'Staff / PhD' },
@@ -686,7 +800,7 @@ const I18N = {
     clear: 'Cancella', next: 'Avanti', search: 'Cerca',
     hoursTitle: 'A che ora?', hoursHint: 'Cerchiamo i posti liberi in questa fascia oraria.', from: 'Dalle', to: 'Alle',
     durTitle: 'Per quanto tempo, almeno?', durHint: 'Durata minima di una fascia libera continua sullo stesso posto.',
-    peopleTitle: 'Persone', peopleSub: 'Allo stesso posto o allo stesso tavolo', minusAria: 'Una persona in meno', plusAria: 'Una persona in più',
+    peopleTitle: 'Persone', peopleSub: 'Quanti siete', minusAria: 'Una persona in meno', plusAria: 'Una persona in più',
     peopleHint: 'Per studiare in gruppo, attiva anche « Gruppo » in « Dove »: sono i tavoli e le sale per lo studio di gruppo.',
     seatType: 'Tipo di posto', libraries: 'Biblioteche', libFilter: 'Cerca una biblioteca…', libFilterAria: 'Cerca una biblioteca',
     all: 'Tutte', none: 'Nessuna', loading: 'Caricamento…', libsError: 'Impossibile caricare la lista.',
@@ -729,6 +843,27 @@ const I18N = {
     mapTitle: 'Affluenza in diretta', mapSub: (x) => `Tasso di occupazione misurato da Affluences · aggiornato alle ${x}`, mapLoading: 'Caricamento affluenza…',
     legendLow: 'Tranquilla', legendMid: 'Movimentata', legendHigh: 'Piena', legendClosed: 'Chiusa o sconosciuto',
     occupied: (n) => `occupata al ${n}%`, noLive: 'Nessun dato in diretta', hoursWeek: 'Orari della settimana', closed: 'Chiusa',
+    nowBtn: '⚡ Adesso', nowTitle: 'Posti liberi da adesso fino alla chiusura', nowClosed: 'Tutte le biblioteche scelte sono chiuse per il resto della giornata.', nowHead: 'adesso, fino alla chiusura',
+    forecast: 'Previsioni', gmTitle: 'Come volete sedervi?',
+    gmSeat: ['Allo stesso posto o tavolo', 'Tavoli e sale di gruppo'], gmRoom: ['Vicini nella stessa sala', (n) => `${n} posti liberi allo stesso tempo, prenotati ognuno per conto suo`],
+    peopleRoom: (n) => `${n} pers. · vicini`, roomsWord: (n) => (n > 1 ? 'sale' : 'sala'),
+    groupRooms: (n, p) => (n > 1 ? `sale per stare in ${p} vicini` : `sala per stare in ${p} vicini`),
+    together: 'posti insieme', groupWin: (n) => `${n} posti liberi per tutto il tempo`,
+    shareSearch: (what, d, a, b) => `📚 ${what} nelle biblioteche di Padova — ${d}, ${a}–${b}`,
+    shareSeat: (seat, lib, d, a, b) => `🪑 ${seat} a ${lib} — ${d}, ${a}–${b}. Prenota qui:`,
+    shareGroup: (n, room, lib, d, a, b) => `👥 ${n} posti vicini (${room}, ${lib}) — ${d}, ${a}–${b}`,
+    shareCopy: 'Copia il link', shareMore: 'Altro…', shareSeatAria: 'Condividi questa fascia',
+    install: 'Installa', installTitle: 'Installa effluences sul telefono', iosInstall: 'Su iPhone: tocca Condividi ⬆︎ poi «Aggiungi alla schermata Home».',
+    offline: (x) => `📴 Offline: risultati salvati alle ${x}, potrebbero non essere aggiornati.`, offlineNone: "Sei offline e non c'è nessuna ricerca salvata.",
+    dayToday: 'oggi', dayTomorrow: 'domani', onDay: (d) => d,
+    hClosedDay: (l, d) => `${l} è chiusa ${d}.`, hOpens: (l, x, d) => `${l} apre solo alle ${x} ${d}.`,
+    hCloses: (l, x, d) => `${l} chiude alle ${x} ${d}.`, hGap: (l, a, b, d) => `${l} è chiusa dalle ${a} alle ${b} ${d}.`,
+    hTitle: 'Questi orari non vanno bene', hIntroOne: 'La biblioteca scelta non è aperta per tutta la tua fascia oraria:',
+    hIntroMany: 'Nessuna delle biblioteche scelte è aperta per tutta la tua fascia oraria:', hMore: (n) => `… e ${pl(n, 'altra', 'altre')}`,
+    hAdjust: (a, b) => `Imposta ${a}–${b}`, hAnyway: 'Cerca comunque', hChecking: 'Verifica degli orari…',
+    sClosed: 'chiusa', sOpens: (x) => `apre alle ${x}`, sCloses: (x) => `chiude alle ${x}`, sGap: (a, b) => `chiusa ${a}–${b}`,
+    hNotice: (list) => `🕘 Non aperte per tutta la fascia: ${list}.`,
+    openHours: (h) => `🕘 Aperta ${h}`, closedDay: '🕘 Chiusa quel giorno', closedSlot: 'chiusa',
     seeSeats: 'Vedi posti liberi', leastBusy: 'Le meno piene adesso', onAffluences: 'Affluences ↗',
     mapNote: "Il tasso di occupazione viene dai sensori di Affluences (lo stesso della loro app). Le prenotazioni sono un'altra misura: una biblioteca può essere tranquilla ma già tutta prenotata.",
   },
@@ -811,6 +946,7 @@ const state = {
   people: Math.min(Math.max(+pick('people', 1) || 1, 1), 20),
   cats: new Set(String(pick('categories', 'seat,group')).split(',').filter((c) => CAT_ICONS[c])),
   libs: null, // Set d'uuid, rempli après chargement
+  group: pick('group', 'seat') === 'room' ? 'room' : 'seat', // à plusieurs : même poste/table, ou côte à côte dans la même salle
 };
 if (!state.dates.size) state.dates.add(TODAY_ISO);
 if (!DUR_KEYS.includes(state.dur)) state.dur = '60';
@@ -905,7 +1041,14 @@ function renderDurations() {
 $('#durOpts').onchange = (e) => { state.dur = e.target.value; updateValues(); };
 
 // ---------- Qui ----------
+function renderGroupModes() {
+  $('#gmOpts').innerHTML = [['seat', t('gmSeat')], ['room', t('gmRoom')]].map(([v, [l, h]]) =>
+    `<label class="opt"><input type="radio" name="gm" value="${v}" ${state.group === v ? 'checked' : ''}><span>${l}<small>${typeof h === 'function' ? h(state.people) : h}</small></span></label>`).join('');
+}
+$('#gmOpts').onchange = (e) => { state.group = e.target.value; updateValues(); };
 function syncPeople() {
+  $('#groupMode').hidden = state.people < 2;
+  renderGroupModes();
   $('#people').textContent = state.people;
   $('[data-step="-1"]').disabled = state.people <= 1; $('[data-step="1"]').disabled = state.people >= 20;
   updateValues();
@@ -964,7 +1107,7 @@ function updateValues() {
   set('#v-when', datesLabel([...state.dates]), t('pickDays'));
   set('#v-hours', `${state.from} – ${showT(state.to)}`);
   set('#v-dur', state.dur === 'full' ? t('wholeRange') : t('durValue', +state.dur));
-  set('#v-people', t('nPeople', state.people));
+  set('#v-people', state.people > 1 && state.group === 'room' ? t('peopleRoom', state.people) : t('nPeople', state.people));
   const nLibs = state.libs ? state.libs.size : 0;
   const whereTxt = !state.libs ? '…' : nLibs === LIBS.length ? t('allLibs') : nLibs === 0 ? '' : nLibs === 1 ? LIB[[...state.libs][0]].name : t('nLibs', nLibs);
   set('#v-where', whereTxt && `${whereTxt} · ${[...state.cats].map((c) => CAT_ICONS[c]).join('')}`, t('pickLibs'));
@@ -974,7 +1117,7 @@ function updateValues() {
 // ---------- recherches récentes (gardées dans le navigateur) ----------
 const RECENT_MAX = 6;
 let recent = JSON.parse(localStorage.getItem('eff-recent') || '[]');
-const recentKey = (r) => [r.dates, r.from, r.to, r.dur, r.people, r.cats, r.libs].join('|');
+const recentKey = (r) => [r.dates, r.from, r.to, r.dur, r.people, r.cats, r.libs, r.group].join('|');
 function saveRecent(r) {
   recent = [r, ...recent.filter((x) => recentKey(x) !== recentKey(r))].slice(0, RECENT_MAX);
   localStorage.setItem('eff-recent', JSON.stringify(recent));
@@ -1005,7 +1148,7 @@ $('#recent').addEventListener('click', (e) => {
   const r = recent[+b.dataset.recent];
   state.dates = new Set(futureDates(r.dates).filter((d) => d <= LAST_ISO));
   state.from = r.from; state.to = r.to; $('#from').value = r.from; $('#to').value = r.to;
-  state.dur = r.dur; state.people = +r.people; state.cats = new Set(r.cats.split(','));
+  state.dur = r.dur; state.people = +r.people; state.cats = new Set(r.cats.split(',')); state.group = r.group === 'room' ? 'room' : 'seat';
   state.libs = new Set(r.libs ? r.libs.split(',').filter((u) => LIB[u]) : LIBS.map((l) => l.uuid));
   renderDurations(); renderTypes(); renderLibList(); syncTimes(); syncPeople();
   runSearch();
@@ -1023,8 +1166,10 @@ let last = null;
 const view = { day: null, sort: 'best', open: new Set(), allRooms: new Set(), allSeats: new Set(), seen: new Set() };
 let searchId = 0;
 
-async function runSearch({ keepView = false } = {}) {
+async function runSearch({ keepView = false, force = false, now = false } = {}) {
+  if (!navigator.onLine && !keepView) return showOffline();
   const msg = (x) => { $('#formMsg').textContent = x; };
+  $('#hoursMsg').innerHTML = '';
   const dates = [...state.dates].sort();
   if (!dates.length) { openSeg('when'); return msg(t('errDay')); }
   if (toMin(state.from) >= toMin(state.to)) { openSeg('hours'); return msg(t('errHours')); }
@@ -1032,12 +1177,24 @@ async function runSearch({ keepView = false } = {}) {
   if (state.libs && !state.libs.size) { openSeg('where'); return msg(t('errLib')); }
   msg(''); openSeg(null);
 
+  // les biblis choisies sont-elles ouvertes sur toute la plage ? (horaires réels saisis sur Affluences)
+  if (!force && !keepView) {
+    const chosen = state.libs ? [...state.libs].map((u) => LIB[u]).filter(Boolean) : LIBS.filter((l) => !l.outside);
+    msg(t('hChecking'));
+    await ensureHours(chosen, dates);
+    msg('');
+    const block = hoursBlock(chosen, dates, toMin(state.from), toMin(state.to));
+    if (block) { showHoursBlock(block, chosen.length); return; }
+  }
+
   const minDuration = state.dur === 'full' ? toMin(state.to) - toMin(state.from) : +state.dur;
-  const f = { dates: dates.join(','), from: state.from, to: state.to, people: String(state.people), categories: [...state.cats].join(','), libs: state.libs ? [...state.libs].join(',') : '', minDuration: String(minDuration), durChoice: state.dur };
+  const group = state.people > 1 && state.group === 'room';
+  const f = { dates: dates.join(','), from: state.from, to: state.to, people: String(state.people), categories: [...state.cats].join(','), libs: state.libs ? [...state.libs].join(',') : '', minDuration: String(minDuration), durChoice: state.dur,
+    group: group ? 'room' : 'seat', seatPeople: group ? '1' : String(state.people), now: now ? '1' : '' };
   localStorage.setItem('eff-filters', JSON.stringify({ dates: f.dates, from: f.from, to: f.to, people: f.people, categories: f.categories, libs: f.libs, minDuration: state.dur }));
-  if (!keepView) saveRecent({ dates: f.dates, from: f.from, to: f.to, dur: state.dur, people: f.people, cats: f.categories, libs: f.libs });
+  if (!keepView && !now) saveRecent({ dates: f.dates, from: f.from, to: f.to, dur: state.dur, people: f.people, cats: f.categories, libs: f.libs, group: f.group });
   setView('list');
-  history.replaceState(null, '', `?${new URLSearchParams({ dates: f.dates, from: f.from, to: f.to, minDuration: state.dur, people: f.people, categories: f.categories })}`);
+  history.replaceState(null, '', `?${new URLSearchParams({ dates: f.dates, from: f.from, to: f.to, minDuration: state.dur, people: f.people, categories: f.categories, ...(group ? { group: 'room' } : {}) })}`);
 
   $('#hero').classList.add('compact-hero');
   const id = ++searchId;
@@ -1048,6 +1205,7 @@ async function runSearch({ keepView = false } = {}) {
   }
 
   const libs = state.libs ? [...state.libs].map((u) => LIB[u]).filter(Boolean) : LIBS.filter((l) => !l.outside);
+  ensureHours(libs, dates).then(() => { if (id === searchId && last) render(); });
   const pickDay = (data) => {
     if (!view.userDay && !data.results.some((x) => x.date === view.day)) view.day = dates.find((d) => data.results.some((x) => x.date === d)) || view.day;
   };
@@ -1057,20 +1215,103 @@ async function runSearch({ keepView = false } = {}) {
     if (keepView && loading) return; // changement de langue : on garde l'affichage actuel jusqu'au résultat complet
     last = { data, f, loading };
     pickDay(data);
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => (data.results.length || !loading ? render() : renderLoading(f, data.progress)));
+    clearTimeout(frame);
+    frame = setTimeout(() => (data.results.length || !loading ? render() : renderLoading(f, data.progress)), loading ? 60 : 0);
   };
   try {
     const data = await effluences.search({
-      dates, from: f.from, to: f.to, people: state.people, minDuration, libs, categories: new Set(state.cats), lang,
+      dates, from: f.from, to: f.to, people: +f.seatPeople, minDuration, libs, categories: new Set(state.cats), lang,
     }, (snap) => show(snap, true));
     show(data, false);
+    if (id === searchId) try { localStorage.setItem('eff-last', JSON.stringify({ f, data, at: Date.now() })); } catch { /* stockage plein */ }
     if (id === searchId && dates.includes(TODAY_ISO)) loadLive().then(() => { if (id === searchId) render(); });
   } catch (err) {
     if (id === searchId) $('#results').innerHTML = emptyBox('😵', t('failTitle'), esc(t('failText', err.message)));
   }
 }
 $('#f').addEventListener('submit', (e) => { e.preventDefault(); runSearch(); });
+
+// ---------- « Maintenant » : de maintenant jusqu'à la fermeture, aujourd'hui ----------
+async function searchNow() {
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  const from = Math.max(7 * 60, Math.floor(m / 30) * 30); // la demi-heure en cours est encore réservable
+  const chosen = state.libs ? [...state.libs].map((u) => LIB[u]).filter(Boolean) : LIBS.filter((l) => !l.outside);
+  await ensureHours(chosen, [TODAY_ISO]);
+  // fin = fermeture la plus tardive des biblis choisies aujourd'hui (minuit si inconnu)
+  let close = 0, known = false;
+  for (const l of chosen) { const h = hoursCache.get(`${l.uuid}:${TODAY_ISO}`); if (h !== undefined) known = true; if (Array.isArray(h)) close = Math.max(close, toMin(h[h.length - 1])); }
+  if (!known) close = 1440;
+  if (close - from < 30) { $('#hoursMsg').innerHTML = `<h4>${t('hTitle')}</h4><p>${t('nowClosed')}</p>`; return; }
+  state.dates = new Set([TODAY_ISO]);
+  $('#from').value = toSelect(from, false); $('#to').value = toSelect(close, false);
+  if (state.dur === 'full') state.dur = '60';
+  renderDurations(); syncTimes();
+  runSearch({ force: true, now: true });
+}
+$('#nowBtn').onclick = searchNow;
+
+// ---------- hors ligne : on réaffiche la dernière recherche enregistrée ----------
+function showOffline() {
+  const saved = JSON.parse(localStorage.getItem('eff-last') || 'null');
+  setView('list');
+  if (!saved) { $('#results').innerHTML = emptyBox('📴', t('offlineNone'), ''); return; }
+  last = { data: saved.data, f: saved.f, loading: false, offlineAt: saved.at };
+  view.day = saved.f.dates.split(',')[0];
+  $('#hero').classList.add('compact-hero');
+  render();
+}
+
+// ---------- mode groupe : plages où N postes de la même salle sont libres en même temps ----------
+function groupWindows(room, from, to, n, minDur) {
+  const slots = []; for (let m = from; m < to; m += 30) slots.push(m);
+  const covers = (seat, a, b) => seat.windows.some((w) => toMin(w.start) <= a && toMin(w.end) >= b);
+  const found = [];
+  for (let i = 0; i < slots.length; i++) {
+    let bestW = null;
+    for (let j = i; j < slots.length; j++) {
+      const a = slots[i], b = Math.min(slots[j] + 30, to);
+      const seats = room.seats.filter((s) => covers(s, a, b));
+      if (seats.length < n) break;
+      bestW = { a, b, seats };
+    }
+    if (bestW && bestW.b - bestW.a >= minDur) found.push(bestW);
+  }
+  // on garde les plages maximales (pas celles contenues dans une plus longue)
+  return found.filter((x) => !found.some((y) => y !== x && y.a <= x.a && y.b >= x.b && y.b - y.a > x.b - x.a))
+    .map((x) => ({ start: hhmm(x.a), end: x.b >= 1440 ? '23:59' : hhmm(x.b), minutes: x.b - x.a, seats: x.seats }));
+}
+function groupHtml(room, lib, f) {
+  return room.group.slice(0, 3).map((w, wi) => `<div class="gwin"><div class="gwin-head"><span><b>${w.start}–${showT(w.end)}</b> · ${t('groupWin', w.seats.length)}</span>
+    <button type="button" class="share-ic" data-share-group="${room.date}:${room.uuid}:${room.typeId}|${wi}" aria-label="${t('shareSeatAria')}" title="${t('shareSeatAria')}">${SHARE_IC}</button></div>
+    <div class="gwin-seats">${w.seats.slice(0, 12).map((seat) => `<a href="${esc(bookingUrl(room, seat, w, 1))}" target="_blank" rel="noopener" title="${esc(t('openSeat', seat.name, w.start))}">${esc(seat.name)}</a>`).join('')}${w.seats.length > 12 ? `<span class="hint" style="margin:0;align-self:center">+${w.seats.length - 12}</span>` : ''}</div></div>`).join('');
+}
+
+// ---------- partage : WhatsApp, Telegram, copier, partage du téléphone ----------
+const SHARE_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+function closeShare() { $('.share-menu')?.remove(); }
+function openShare(anchor, text, url) {
+  closeShare();
+  const full = `${text}\n${url}`;
+  const menu = document.createElement('div');
+  menu.className = 'share-menu'; menu.setAttribute('role', 'menu');
+  menu.innerHTML = `<a role="menuitem" href="https://wa.me/?text=${encodeURIComponent(full)}" target="_blank" rel="noopener"><span class="ic">💬</span>WhatsApp</a>
+    <a role="menuitem" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}" target="_blank" rel="noopener"><span class="ic">✈️</span>Telegram</a>
+    <button type="button" role="menuitem" data-copy><span class="ic">🔗</span>${t('shareCopy')}</button>
+    ${navigator.share ? `<button type="button" role="menuitem" data-native><span class="ic">📤</span>${t('shareMore')}</button>` : ''}`;
+  document.body.appendChild(menu);
+  const r = anchor.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w))}px`;
+  menu.style.top = `${r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6}px`;
+  menu.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(full); toast(t('copied')); } catch { /* refusé */ } }
+    if (e.target.closest('[data-native]')) { try { await navigator.share({ title: 'effluences', text, url }); } catch { /* annulé */ } }
+    closeShare();
+  });
+}
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.share-menu') && !e.target.closest('[data-share-seat],[data-share-group],#share')) closeShare(); });
+addEventListener('scroll', closeShare, { passive: true });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeShare(); });
+const findRoom = (key) => last?.data.results.find((r) => `${r.date}:${r.uuid}:${r.typeId}` === key);
 
 const emptyBox = (icon, title, text) => `<div class="empty"><div class="big">${icon}</div><h3>${title}</h3><p>${text}</p></div>`;
 
@@ -1099,7 +1340,8 @@ function roomUrl(room, f) {
 }
 
 const best = (seat) => Math.max(...seat.windows.map((w) => w.minutes));
-function groupDay(results, day) {
+function groupDay(results, day, f) {
+  const n = +f.people, group = f.group === 'room';
   const libs = new Map();
   for (const r of results.filter((x) => x.date === day)) {
     if (!libs.has(r.uuid)) libs.set(r.uuid, { uuid: r.uuid, name: r.library, address: r.address, rooms: [] });
@@ -1107,15 +1349,115 @@ function groupDay(results, day) {
   }
   return [...libs.values()].map((l) => {
     l.rooms.forEach((room) => { room.seats.sort((a, b) => best(b) - best(a) || a.name.localeCompare(b.name, 'it', { numeric: true })); room.best = best(room.seats[0]); });
+    if (group) {
+      l.rooms.forEach((room) => {
+        room.group = groupWindows(room, toMin(f.from), toMin(f.to), n, +f.minDuration);
+        room.best = Math.max(0, ...room.group.map((w) => w.minutes));
+        room.together = Math.max(0, ...room.group.map((w) => w.seats.length));
+      });
+      l.rooms = l.rooms.filter((room) => room.group.length);
+    }
     l.rooms.sort((a, b) => b.best - a.best || b.seats.length - a.seats.length);
-    l.count = l.rooms.reduce((n, r) => n + r.seats.length, 0);
+    l.count = group ? l.rooms.length : l.rooms.reduce((n, r) => n + r.seats.length, 0);
     l.best = Math.max(...l.rooms.map((r) => r.best));
     return l;
-  });
+  }).filter((l) => l.rooms.length);
+}
+
+// ---------- horaires réels du jour ----------
+const hoursCache = new Map(); // `${uuid}:${date}` -> ['09:00','18:00',…] | null (fermé) | undefined (inconnu)
+function ensureHours(libs, dates) {
+  return Promise.all(libs.flatMap((lib) => dates.filter((d) => !hoursCache.has(`${lib.uuid}:${d}`))
+    .map((d) => effluences.dayHours(lib, d, lang).then((h) => hoursCache.set(`${lib.uuid}:${d}`, h)))));
+}
+// Problème d'horaires d'une biblio pour une plage [from, to[ un jour donné, ou null si tout va bien / inconnu
+function hoursProblem(uuid, date, from, to) {
+  const h = hoursCache.get(`${uuid}:${date}`);
+  if (h === undefined) return null;
+  if (h === null) return { kind: 'closed' };
+  const iv = []; for (let i = 0; i + 1 < h.length; i += 2) iv.push([toMin(h[i]), toMin(h[i + 1])]);
+  const cur = iv.findIndex(([a, b]) => a <= from && from < b);
+  if (cur === -1) {
+    const next = iv.find(([a]) => a > from);
+    if (!next) return { kind: 'closes', at: iv.length ? iv[iv.length - 1][1] : from };
+    const prev = [...iv].reverse().find(([, b]) => b <= from);
+    return prev ? { kind: 'gap', a: prev[1], b: next[0] } : { kind: 'opens', at: next[0] };
+  }
+  const [, end] = iv[cur];
+  if (to <= end) return null;
+  const next = iv[cur + 1];
+  return next && next[0] < to ? { kind: 'gap', a: end, b: next[0] } : { kind: 'closes', at: end };
+}
+function dayPhrase(d) { return d === TODAY_ISO ? t('dayToday') : d === TOMORROW_ISO ? t('dayTomorrow') : t('onDay', dayName(d, 'long')); }
+function problemText(lib, d, p) {
+  const day = dayPhrase(d);
+  if (p.kind === 'closed') return t('hClosedDay', lib.name, day);
+  if (p.kind === 'opens') return t('hOpens', lib.name, hhmm(p.at), day);
+  if (p.kind === 'closes') return t('hCloses', lib.name, hhmm(p.at), day);
+  return t('hGap', lib.name, hhmm(p.a), hhmm(p.b), day);
+}
+const problemShort = (p) => (p.kind === 'closed' ? t('sClosed') : p.kind === 'opens' ? t('sOpens', hhmm(p.at)) : p.kind === 'closes' ? t('sCloses', hhmm(p.at)) : t('sGap', hhmm(p.a), hhmm(p.b)));
+// On bloque si, pour au moins un des jours, aucune biblio (aux horaires connus) n'est ouverte sur toute la plage.
+function hoursBlock(libs, dates, from, to) {
+  const problems = []; let blocked = false;
+  for (const d of dates) {
+    const known = libs.filter((l) => hoursCache.get(`${l.uuid}:${d}`) !== undefined);
+    const bad = known.map((l) => [l, hoursProblem(l.uuid, d, from, to)]).filter(([, p]) => p);
+    if (known.length && bad.length === known.length) { blocked = true; bad.forEach(([l, p]) => problems.push({ lib: l, date: d, p })); }
+  }
+  if (!blocked) return null;
+  // les biblis « presque bonnes » d'abord : celles qui ferment le plus tard / ouvrent le plus tôt, les fermées en dernier
+  const score = ({ p }) => (p.kind === 'closed' ? -1e4 : p.kind === 'closes' ? p.at : p.kind === 'opens' ? 1440 - p.at : p.b - p.a > 0 ? 1440 - (p.b - p.a) : 0);
+  problems.sort((x, y) => score(y) - score(x));
+  // proposition : la plus grande partie de la plage où au moins une biblio est ouverte, ces jours-là
+  let best = null;
+  for (const { lib, date } of problems) {
+    const h = hoursCache.get(`${lib.uuid}:${date}`) || [];
+    for (let i = 0; i + 1 < h.length; i += 2) {
+      const a = Math.max(from, toMin(h[i])), b = Math.min(to, toMin(h[i + 1]));
+      if (b - a >= 30 && (!best || b - a > best.b - best.a)) best = { a, b };
+    }
+  }
+  return { problems, suggest: best && !(best.a === from && best.b === to) ? best : null };
+}
+// heure → valeur des menus (23:59 pour minuit, arrondie à la demi-heure intérieure)
+const toSelect = (m, up) => { const r = up ? Math.ceil(m / 30) * 30 : Math.floor(m / 30) * 30; return r >= 1440 ? '23:59' : hhmm(r); };
+function showHoursBlock(block, nLibs) {
+  const MAX = 4, items = block.problems.slice(0, MAX).map(({ lib, date, p }) => `<li>${esc(problemText(lib, date, p))}</li>`).join('');
+  const more = block.problems.length > MAX ? `<li>${t('hMore', block.problems.length - MAX)}</li>` : '';
+  const s = block.suggest && { from: toSelect(block.suggest.a, true), to: toSelect(block.suggest.b, false) };
+  $('#hoursMsg').innerHTML = `<h4>${t('hTitle')}</h4><p>${nLibs === 1 ? t('hIntroOne') : t('hIntroMany')}</p><ul>${items}${more}</ul>
+    <div class="hours-actions">${s && toMin(s.from) < toMin(s.to) ? `<button type="button" class="primary" data-adjust="${s.from}|${s.to}">${t('hAdjust', s.from, showT(s.to))}</button>` : ''}
+    <button type="button" class="secondary" data-anyway="1">${t('hAnyway')}</button></div>`;
+  $('#hoursMsg').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('#hoursMsg').addEventListener('click', (e) => {
+  const adj = e.target.closest('[data-adjust]');
+  if (adj) { const [a, b] = adj.dataset.adjust.split('|'); $('#from').value = a; $('#to').value = b; syncTimes(); runSearch(); return; }
+  if (e.target.closest('[data-anyway]')) runSearch({ force: true });
+});
+// avertissement non bloquant : biblis du jour affiché qui ne couvrent pas toute la plage
+function hoursNotice(libs, day, from, to) {
+  const bad = libs.map((l) => [l, hoursProblem(l.uuid, day, from, to)]).filter(([, p]) => p);
+  if (!bad.length) return '';
+  const list = bad.slice(0, 6).map(([l, p]) => `${l.name} (${problemShort(p)})`).join(', ') + (bad.length > 6 ? ` ${t('hMore', bad.length - 6)}` : '');
+  return `<div class="notice">${esc(t('hNotice', list))}</div>`;
+}
+const fmtHours = (times) => times.reduce((acc, x, i) => (i % 2 ? `${acc}–${x}` : `${acc}${i ? ', ' : ''}${x}`), '');
+function hoursLine(uuid, day) {
+  const h = hoursCache.get(`${uuid}:${day}`);
+  if (h === undefined) return '';
+  return h === null ? `<div class="hours-line is-closed">${t('closedDay')}</div>` : `<div class="hours-line">${esc(t('openHours', fmtHours(h)))}</div>`;
+}
+// une demi-heure est « fermée » si elle tombe hors des plages d'ouverture connues
+function isOpenAt(times, s, e) {
+  for (let i = 0; i + 1 < times.length; i += 2) if (toMin(times[i]) <= s && toMin(times[i + 1]) >= e) return true;
+  return false;
 }
 
 function timeline(lib, from, to) {
   const slots = []; for (let m = from; m < to; m += 30) slots.push(m);
+  const hours = hoursCache.get(`${lib.uuid}:${view.day}`);
   const counts = slots.map((s) => {
     const e = Math.min(s + 30, to); let n = 0;
     for (const room of lib.rooms) for (const seat of room.seats) if (seat.windows.some((w) => toMin(w.start) <= s && toMin(w.end) >= e)) n++;
@@ -1123,13 +1465,16 @@ function timeline(lib, from, to) {
   });
   const max = Math.max(1, ...counts);
   const mid = slots.length > 4 ? hhmm(slots[Math.floor(slots.length / 2)]) : '';
-  return `<div class="timeline" aria-hidden="true"><div class="bars">${counts.map((n, i) => `<div class="bar-i ${n ? '' : 'zero'}" style="height:${n ? Math.max(14, (n / max) * 100) : 10}%" title="${t('barTitle', hhmm(slots[i]), n)}"></div>`).join('')}</div><div class="axis"><span>${hhmm(from)}</span><span>${mid}</span><span>${hhmm(to)}</span></div></div>`;
+  const closedAt = (i) => !counts[i] && (hours === null || (Array.isArray(hours) && !isOpenAt(hours, slots[i], Math.min(slots[i] + 30, to))));
+  return `<div class="timeline" aria-hidden="true"><div class="bars">${counts.map((n, i) => closedAt(i)
+    ? `<div class="bar-i closed" title="${hhmm(slots[i])} · ${t('closedSlot')}"></div>`
+    : `<div class="bar-i ${n ? '' : 'zero'}" style="height:${n ? Math.max(14, (n / max) * 100) : 10}%" title="${t('barTitle', hhmm(slots[i]), n)}"></div>`).join('')}</div><div class="axis"><span>${hhmm(from)}</span><span>${mid}</span><span>${hhmm(to)}</span></div></div>`;
 }
 
 const ARROW = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function seatHtml(room, seat, f) {
   return `<div class="seat"><div class="seat-name" title="${esc(seat.name)}">${esc(seat.name)}${seat.capacity > 1 ? ` <small>· ${t('capacity', seat.capacity)}</small>` : ''}</div>
-    <div class="wins">${seat.windows.map((w) => `<a class="win" href="${esc(bookingUrl(room, seat, w, f.people))}" target="_blank" rel="noopener" title="${esc(t('openSeat', seat.name, w.start))}">${w.start}–${showT(w.end)}${ARROW}</a>`).join('')}</div></div>`;
+    <div class="wins">${seat.windows.map((w) => `<a class="win" href="${esc(bookingUrl(room, seat, w, f.seatPeople || f.people))}" target="_blank" rel="noopener" title="${esc(t('openSeat', seat.name, w.start))}">${w.start}–${showT(w.end)}${ARROW}</a>`).join('')}<button type="button" class="share-ic" data-share-seat="${room.date}:${room.uuid}:${room.typeId}|${seat.id}" aria-label="${t('shareSeatAria')}" title="${t('shareSeatAria')}">${SHARE_IC}</button></div></div>`;
 }
 
 function render() {
@@ -1144,15 +1489,16 @@ function render() {
     $('#results').innerHTML = far ? emptyBox('📅', t('notOpen'), t('notOpenText', BOOKING_DAYS)) : emptyBox('😮‍💨', t('allTaken'), t('allTakenText'));
     return;
   }
-  const perDay = Object.fromEntries(days.map((d) => [d, results.filter((r) => r.date === d).reduce((n, r) => n + r.seats.length, 0)]));
-  const libs = groupDay(results, view.day);
+  const group = f.group === 'room';
+  const perDay = Object.fromEntries(days.map((d) => [d, group ? groupDay(results, d, f).reduce((n, l) => n + l.count, 0) : results.filter((r) => r.date === d).reduce((n, r) => n + r.seats.length, 0)]));
+  const libs = groupDay(results, view.day, f);
   const sorters = { best: (a, b) => b.best - a.best || b.count - a.count, count: (a, b) => b.count - a.count, name: (a, b) => a.name.localeCompare(b.name, 'it') };
   libs.sort((a, b) => favFirst(a, b) || sorters[view.sort](a, b));
   const total = perDay[view.day] || 0;
 
   let html = `<div class="res-head">
-    <div><h2><em>${nf(total)}</em> ${t('freeSeats', total)}</h2>
-    <p>${libs.length ? `${t('inLibs', libs.length)} · ` : ''}${dayName(view.day, 'long')} · ${f.from}–${showT(f.to)} · ${f.durChoice === 'full' ? t('continuous') : t('atLeast', +f.minDuration)}${+f.people > 1 ? ` · ${t('pers', f.people)}` : ''}</p></div>
+    <div><h2><em>${nf(total)}</em> ${group ? t('groupRooms', total, f.people) : t('freeSeats', total)}</h2>
+    <p>${libs.length ? `${t('inLibs', libs.length)} · ` : ''}${dayName(view.day, 'long')} · ${f.now ? `⚡ ${t('nowHead')}` : `${f.from}–${showT(f.to)}`} · ${f.durChoice === 'full' ? t('continuous') : t('atLeast', +f.minDuration)}${+f.people > 1 ? ` · ${group ? t('peopleRoom', f.people) : t('pers', f.people)}` : ''}</p></div>
     <div class="res-actions">
       <label class="pill-select"><span class="sr">${t('sort')}</span><select id="sort">
         <option value="best" ${view.sort === 'best' ? 'selected' : ''}>${t('sortBest')}</option>
@@ -1164,6 +1510,9 @@ function render() {
   if (loading) html += `<div class="loading-line"><i></i></div><p class="progress-txt">${t('remaining', progress.total - progress.done, progress.done, progress.total)}</p>`;
   if (days.length > 1) html += `<div class="tabs" role="tablist">${days.map((d) => `<button type="button" role="tab" class="tab" data-day="${d}" aria-selected="${d === view.day}"><b>${dayName(d)}</b><small>${perDay[d] ? t('tabSeats', perDay[d]) : t('full')}</small></button>`).join('')}</div>`;
   if (errors.length) html += `<div class="notice">${t('notice', errors.length)}</div>`;
+  const searched = f.libs ? f.libs.split(',').map((u) => LIB[u]).filter(Boolean) : LIBS.filter((l) => !l.outside);
+  if (!loading && !f.now) html += hoursNotice(searched, view.day, from, to);
+  if (last.offlineAt) html = `<div class="notice">${esc(t('offline', new Date(last.offlineAt).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })))}</div>` + html;
 
   if (!libs.length && !loading) {
     html += view.day > BOOK_LIMIT_ISO ? emptyBox('📅', t('notOpen'), t('notOpenText', BOOKING_DAYS)) : emptyBox('😮‍💨', t('nothingDay'), t('nothingDayText'));
@@ -1174,8 +1523,8 @@ function render() {
       view.seen.add(seenKey);
       const allRooms = view.allRooms.has(seenKey);
       return `<article class="card ${isNew ? 'new' : ''}" style="animation-delay:${Math.min(i, 8) * 35}ms">
-        <div class="card-head"><div class="card-title">${starBtn(lib.uuid)}<h3>${esc(lib.name)}</h3></div><div class="stat"><b>${nf(lib.count)}</b><span>${t('seatsWord', lib.count)}</span></div>
-          <a class="addr" href="${maps}" target="_blank" rel="noopener">${esc(lib.address)}</a>${view.day === TODAY_ISO ? liveLine(lib.uuid) : ''}</div>
+        <div class="card-head"><div class="card-title">${starBtn(lib.uuid)}<h3>${esc(lib.name)}</h3></div><div class="stat"><b>${nf(lib.count)}</b><span>${group ? t('roomsWord', lib.count) : t('seatsWord', lib.count)}</span></div>
+          <a class="addr" href="${maps}" target="_blank" rel="noopener">${esc(lib.address)}</a>${hoursLine(lib.uuid, view.day)}${view.day === TODAY_ISO ? liveLine(lib.uuid) : ''}</div>
         ${timeline(lib, from, to)}
         <div class="rooms">${lib.rooms.map((room, ri) => {
           const key = `${room.date}:${room.uuid}:${room.typeId}`;
@@ -1183,11 +1532,11 @@ function render() {
           const maxR = room.seats[0].maxMinutes;
           return `<details class="room" data-key="${key}" ${view.open.has(key) ? 'open' : ''} ${ri >= ROOMS_SHOWN && !allRooms ? 'hidden' : ''}>
             <summary><div><div class="room-name">${esc(room.typeName)}${room.category !== 'seat' ? `<span class="tag">${CAT_ICONS[room.category] || ''} ${esc(catLabel(room.category))}</span>` : ''}</div>${room.typeSub ? `<div class="room-sub">${esc(room.typeSub)}</div>` : ''}</div>
-              <div class="room-meta"><b>${room.seats.length}</b> ${t('roomFree', room.seats.length)}<small>${t('upTo', room.best)}</small></div>
+              <div class="room-meta">${group ? `<b>${room.together}</b> ${t('together')}` : `<b>${room.seats.length}</b> ${t('roomFree', room.seats.length)}`}<small>${t('upTo', room.best)}</small></div>
               <span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>
             <div class="room-body">
-              <div class="seat-list">${shown.map((s) => seatHtml(room, s, f)).join('')}</div>
-              <div class="room-foot">${rest > 0 ? `<button type="button" class="more" data-key="${key}">${t('moreSeats', rest)}</button>` : `<span>${maxR ? t('maxPerBooking', maxR) : ''}</span>`}
+              ${group ? groupHtml(room, lib, f) : `<div class="seat-list">${shown.map((s) => seatHtml(room, s, f)).join('')}</div>`}
+              <div class="room-foot">${rest > 0 && !group ? `<button type="button" class="more" data-key="${key}">${t('moreSeats', rest)}</button>` : `<span>${maxR ? t('maxPerBooking', maxR) : ''}</span>`}
                 <a href="${esc(roomUrl(room, f))}" target="_blank" rel="noopener">${t('wholeRoom')}</a></div>
             </div></details>`;
         }).join('')}${lib.rooms.length > ROOMS_SHOWN && !allRooms ? `<button type="button" class="more-rooms" data-key="${seenKey}">${t('moreRooms', lib.rooms.length - ROOMS_SHOWN)}</button>` : ''}</div>
@@ -1201,11 +1550,22 @@ $('#results').addEventListener('click', async (e) => {
   const tab = e.target.closest('.tab'); if (tab) { view.day = tab.dataset.day; view.userDay = true; render(); return; }
   const mr = e.target.closest('.more-rooms'); if (mr) { view.allRooms.add(mr.dataset.key); render(); return; }
   const more = e.target.closest('.more'); if (more) { view.allSeats.add(more.dataset.key); render(); return; }
-  if (e.target.closest('#share')) {
-    try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'effluences', text: t('shareText'), url: location.href });
-      else { await navigator.clipboard.writeText(location.href); toast(t('copied')); }
-    } catch { /* partage annulé */ }
+  const sh = e.target.closest('#share');
+  if (sh) {
+    const what = $('.res-head h2')?.innerText.trim() || '';
+    return openShare(sh, t('shareSearch', what, dayName(view.day), last.f.from, showT(last.f.to)), location.href);
+  }
+  const ss = e.target.closest('[data-share-seat]');
+  if (ss) {
+    const [key, sid] = ss.dataset.shareSeat.split('|'); const room = findRoom(key); const seat = room?.seats.find((x) => String(x.id) === sid); if (!seat) return;
+    const w = seat.windows[0];
+    return openShare(ss, t('shareSeat', seat.name, room.library, dayName(room.date), w.start, showT(w.end)), bookingUrl(room, seat, w, last.f.seatPeople || last.f.people));
+  }
+  const sg = e.target.closest('[data-share-group]');
+  if (sg) {
+    const [key, wi] = sg.dataset.shareGroup.split('|'); const room = findRoom(key); const w = room?.group?.[+wi]; if (!w) return;
+    const url = `https://affluences.com/${I18N[lang].affluences}/sites/${room.slug}/reservation?${new URLSearchParams({ type: room.typeId, date: room.date, hour: w.start, capacity: 1 })}`;
+    return openShare(sg, t('shareGroup', w.seats.length, room.typeName, room.library, dayName(room.date), w.start, showT(w.end)), url);
   }
 });
 // mémorise les salles ouvertes pour les garder ouvertes quand les résultats se mettent à jour
@@ -1216,7 +1576,7 @@ $('#results').addEventListener('toggle', (e) => {
 $('#results').addEventListener('change', (e) => { if (e.target.id === 'sort') { view.sort = e.target.value; render(); } });
 
 let toastT;
-function toast(x) { const el = $('#toast'); el.textContent = x; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1900); }
+function toast(x, ms = 1900) { const el = $('#toast'); el.textContent = x; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms); }
 
 // ---------- langue ----------
 // ---------- vues : places libres / carte ----------
@@ -1316,7 +1676,9 @@ function popupHtml(lib) {
   const occ = d?.occupancy != null && !isClosed(d)
     ? `<div class="occ"><div class="occ-top"><span>${t('occupied', d.occupancy)}</span><span style="color:var(--muted);font-weight:550">${esc(d.state?.label || '')}</span></div><div class="occ-bar"><i style="--c:${c};width:${d.occupancy}%"></i></div></div>`
     : `<div class="occ"><div class="occ-top"><span>${esc(d?.state?.label || t('noLive'))}</span></div></div>`;
-  return `<div class="pop-lib"><h4>${starBtn(lib.uuid)}${esc(lib.name)}</h4><div class="addr">${esc(lib.address)}</div>${occ}${weekTable(d)}
+  const fc = d?.forecast?.length && !isClosed(d) ? `<div class="fc"><div class="fc-title">${t('forecast')}</div><div class="fc-bars">${d.forecast.map((x) =>
+    `<div class="fc-i"><b>${x.value}%</b><div class="fc-bar"><i style="--c:${occColor({ occupancy: x.value })};height:${Math.max(6, x.value)}%"></i></div><span>${x.time}</span></div>`).join('')}</div></div>` : '';
+  return `<div class="pop-lib"><h4>${starBtn(lib.uuid)}${esc(lib.name)}</h4><div class="addr">${esc(lib.address)}</div>${occ}${fc}${weekTable(d)}
     <div class="pop-actions"><button type="button" class="primary" data-see="${lib.uuid}">${t('seeSeats')}</button><a class="secondary" href="https://affluences.com/${I18N[lang].affluences}/sites/${lib.slug}" target="_blank" rel="noopener">${t('onAffluences')}</a></div></div>`;
 }
 function refreshMarkers() {
@@ -1364,7 +1726,7 @@ document.addEventListener('click', (e) => {
 // ---------- langue ----------
 function renderLangDependent() {
   applyStatic(); renderPresets(); renderDurations(); renderTypes(); syncTimes(); syncPeople();
-  renderRecent(); renderLibList(); updateMapSub();
+  renderRecent(); renderLibList(); updateMapSub(); renderGroupModes();
   if ($('.seg.open[data-seg="when"]')) renderCal();
 }
 $$('.lang-switch [data-lang]').forEach((b) => b.onclick = () => {
@@ -1380,11 +1742,36 @@ $$('.lang-switch [data-lang]').forEach((b) => b.onclick = () => {
 });
 
 renderLangDependent(); renderIntro();
+// pré-charge les horaires des biblis choisies pour les jours choisis, pour que la vérification soit instantanée
+let prefetchT;
+function prefetchHours() {
+  clearTimeout(prefetchT);
+  prefetchT = setTimeout(() => { if (LIBS.length) ensureHours(state.libs ? [...state.libs].map((u) => LIB[u]).filter(Boolean) : LIBS, [...state.dates]).catch(() => {}); }, 300);
+}
+$('#f').addEventListener('change', prefetchHours);
+$('#f').addEventListener('click', (e) => { if (e.target.closest('[data-date],[data-quick],[data-all],#favsOnly')) prefetchHours(); });
+
 libsReady.then(() => {
+  prefetchHours();
   renderRecent();
-  if (params.get('dates')) runSearch();
+  if (params.get('now')) searchNow();
+  else if (params.get('dates')) runSearch();
   else setView('map'); // à l'ouverture : la carte en direct
 });
+
+// ---------- application installable (PWA) ----------
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvt = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if (isIos && !standalone) $('#installBtn').hidden = false;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#installBtn').hidden = false; });
+addEventListener('appinstalled', () => { $('#installBtn').hidden = true; installEvt = null; });
+$('#installBtn').onclick = async () => {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('#installBtn').hidden = true; }
+  else toast(t('iosInstall'), 5000);
+};
+addEventListener('online', () => { if (last?.offlineAt) runSearch(); });
 </script>
 </body>
 </html>

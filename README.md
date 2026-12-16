@@ -28,7 +28,9 @@ Puis ouvre http://localhost:3000 (le port se change avec la variable `PORT`). N'
 - `public/libraries.json` : la liste des biblis (slug + UUID Affluences). Pour en ajouter une, ouvre sa page sur affluences.com : l'UUID se trouve dans le code source de la page, sous la forme `"id":"…","slug":"<slug>"`.
 - `server.js` : un mini serveur statique pour le développement local.
 
-Fonctions : recherche multi-biblis avec liens directs, carte en direct (taux d'occupation + horaires), biblis favorites et recherches récentes (gardées dans le `localStorage` du navigateur, sans compte), interface en français, anglais et italien, thème clair/sombre.
+Fonctions : recherche multi-biblis avec liens directs vers un poste, bouton « ⚡ Maintenant » (de maintenant jusqu'à la fermeture), mode groupe (N postes libres en même temps dans la même salle), vérification des horaires réels avant de chercher, carte en direct (taux d'occupation, prévisions, horaires), biblis favorites et recherches récentes (gardées dans le `localStorage` du navigateur, sans compte), partage WhatsApp / Telegram, interface en français, anglais et italien, thème clair/sombre.
+
+C'est aussi une **PWA** installable sur téléphone (`manifest.webmanifest`, `sw.js`, icônes dans `public/icons/`) : l'app s'ouvre hors ligne et réaffiche la dernière recherche.
 
 ## API Affluences utilisée (non officielle)
 

@@ -166,8 +166,33 @@ async function webapi(path) {
   });
 }
 
+// Horaires d'une semaine (0 = semaine en cours, 1 = la suivante…), du lundi au dimanche
+function timetableWeek(lib, lang, offset) {
+  return cached(`tt:${lang}:${lib.uuid}:${offset}`, TIMETABLE_TTL,
+    () => webapi(`timetable?token=${lib.token}&offset=${offset}&index=0&days_number=7&lang=${lang}`));
+}
+const mondayOf = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+
 /**
- * Données en direct d'une biblio : { occupancy: 0-100 | null, state: { code, label } | null,
+ * Horaires réels d'une biblio pour un jour donné (YYYY-MM-DD), tels que saisis par la biblio
+ * sur Affluences (fermetures exceptionnelles comprises) :
+ * ['09:00','18:00'] ou ['10:00','13:30','14:30','18:00'] si ouvert, null si fermé, undefined si inconnu.
+ */
+export async function dayHours(lib, date, lang = 'fr') {
+  if (!lib.token) return undefined;
+  const target = new Date(`${date}T12:00`);
+  const offset = Math.round((mondayOf(target) - mondayOf(new Date())) / (7 * 864e5));
+  if (offset < 0) return undefined;
+  try {
+    const tt = await timetableWeek(lib, lang, offset);
+    if (!Array.isArray(tt?.times)) return undefined;
+    const times = tt.times[(target.getDay() + 6) % 7];
+    return times && times.length ? times : null;
+  } catch { return undefined; }
+}
+
+/**
+ * Données en direct d'une biblio : { occupancy: 0-100 | null, forecast: [{ time, value }], state: { code, label } | null,
  * week: [{ day, times: ['09:00','13:00',...] | null, today }] | null, updatedAt }.
  */
 export async function liveData(lib, lang = 'fr', { fresh = false } = {}) {
@@ -175,8 +200,8 @@ export async function liveData(lib, lang = 'fr', { fresh = false } = {}) {
   const key = `${lang}:${lib.uuid}`;
   if (fresh) memo.delete(`fill:${key}`);
   const [fill, tt] = await Promise.all([
-    lib.occupancy ? cached(`fill:${key}`, LIVE_TTL, () => webapi(`fillRate?token=${lib.token}&lang=${lang}`)).catch(() => null) : null,
-    cached(`tt:${key}`, TIMETABLE_TTL, () => webapi(`timetable?token=${lib.token}&offset=0&index=0&days_number=7&lang=${lang}`)).catch(() => null),
+    lib.occupancy ? cached(`fill:${key}`, LIVE_TTL, () => webapi(`fillRate?token=${lib.token}&previsions_count=5&lang=${lang}`)).catch(() => null) : null,
+    timetableWeek(lib, lang, 0).catch(() => null),
   ]);
   let week = null;
   if (tt && Array.isArray(tt.times)) {
@@ -184,7 +209,13 @@ export async function liveData(lib, lang = 'fr', { fresh = false } = {}) {
     week = tt.times.map((times, i) => ({ day: (tt.localized_short_days || [])[i] || '', times: times && times.length ? times : null, today: i === todayIdx }));
   }
   const cs = fill?.current_state;
+  // prévisions d'affluence par demi-heure : ["13h00|45", …] -> [{ time: '13:00', value: 45 }]
+  const forecast = (fill?.previsions?.value || []).map((v) => {
+    const [time, value] = String(v).split('|');
+    return { time: (time || '').replace('h', ':'), value: Number(value) };
+  }).filter((x) => /^\d{2}:\d{2}$/.test(x.time) && Number.isFinite(x.value));
   return {
+    forecast,
     occupancy: typeof fill?.progress === 'number' ? fill.progress : null,
     state: cs ? { code: cs.state, label: cs.localized_state || '' } : null,
     week,
