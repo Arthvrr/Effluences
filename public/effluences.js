@@ -1,0 +1,151 @@
+// Moteur d'effluences, entièrement dans le navigateur.
+// Il interroge l'API (non officielle) de réservation Affluences pour toutes les biblis
+// sélectionnées et calcule les plages libres. Aucun backend nécessaire.
+// Si Affluences bloque un jour les appels depuis d'autres sites, il suffit de faire pointer
+// API vers un petit proxy (ex. un Cloudflare Worker) qui relaie les mêmes URL.
+
+const API = 'https://reservation.affluences.com/api';
+const MAX_PARALLEL = 6;
+const INFOS_TTL = 60 * 60 * 1000; // salles d'une biblio : 1 h (gardé dans localStorage)
+const SLOTS_TTL = 3 * 60 * 1000;  // créneaux : 3 min (en mémoire)
+
+// ---------- requêtes : limite de parallélisme + cache ----------
+let active = 0;
+const queue = [];
+function limited(fn) {
+  return new Promise((resolve, reject) => {
+    const run = () => { active++; fn().then(resolve, reject).finally(() => { active--; queue.shift()?.(); }); };
+    active < MAX_PARALLEL ? run() : queue.push(run);
+  });
+}
+// Affluences traduit les noms de salles selon Accept-Language : anglais en mode EN,
+// italien d'origine sinon (en français, l'API mélange italien et anglais).
+const ACCEPT = { en: 'en-GB,en;q=0.9', fr: 'it-IT,it;q=0.9' };
+async function getJson(url, lang = 'fr') {
+  return limited(async () => {
+    const res = await fetch(url, { headers: { Accept: 'application/json', 'Accept-Language': ACCEPT[lang] || ACCEPT.fr }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  });
+}
+
+const memo = new Map(); // key -> { expires, promise }
+function cached(key, ttl, fn, persist = false) {
+  const hit = memo.get(key);
+  if (hit && hit.expires > Date.now()) return hit.promise;
+  if (persist) {
+    try {
+      const stored = JSON.parse(localStorage.getItem(`eff:${key}`) || 'null');
+      if (stored && stored.expires > Date.now()) {
+        const promise = Promise.resolve(stored.data);
+        memo.set(key, { expires: stored.expires, promise });
+        return promise;
+      }
+    } catch { /* stockage indisponible */ }
+  }
+  const expires = Date.now() + ttl;
+  const promise = fn().then((data) => {
+    if (persist) try { localStorage.setItem(`eff:${key}`, JSON.stringify({ expires, data })); } catch { /* plein */ }
+    return data;
+  }).catch((e) => { memo.delete(key); throw e; });
+  memo.set(key, { expires, promise });
+  return promise;
+}
+
+// ---------- catégories de salles ----------
+export function categorize(name = '', sub = '') {
+  const n = (name || '').toLowerCase().trim();
+  const t = `${n} ${sub || ''}`.toLowerCase();
+  // L'API renvoie les noms dans la langue du navigateur (it/en/fr…) : on reconnaît plusieurs langues.
+  if (/^front office$|segreteria|sportello|parcheggio|parking|sala eventi|event room|salle d'événement/.test(n)) return 'other';
+  if (/docent|dottorand|academic staff|ricercator|researcher|phd|doctorant|chercheur|personale di ricerca|riservat[ao] a studenti del dip|reserved to/.test(t)) return 'staff';
+  if (/disabilit|accessib|handicap/.test(t)) return 'accessible';
+  if (/^ospiti|^guest|^invités?/.test(n)) return 'guest';
+  if (/grupp|group|groupe|coworking/.test(t)) return 'group';
+  if (/postazion\w* (pc|informatic)|pc portatile|settore pc|sala pc|postazione pc|computer workstation|poste informatique|postes informatiques|^pc\b/.test(t)) return 'pc';
+  return 'seat';
+}
+
+const infosFor = (lib, lang) =>
+  cached(`infos:${lang}:${lib.uuid}`, INFOS_TTL, () => getJson(`${API}/sites/${lib.uuid}/infos`, lang), true);
+
+export async function libraryTypes(lib, lang = 'fr') {
+  // Le classement se fait toujours sur les noms italiens d'origine (les traductions anglaises
+  // sont moins précises : « COMPUTERS », « GREEN Room »…). La langue ne sert qu'à l'affichage.
+  const [orig, shown] = await Promise.all([infosFor(lib, 'fr'), lang === 'fr' ? null : infosFor(lib, lang)]);
+  const display = new Map((shown?.types || []).map((t) => [t.resource_type, t]));
+  return (orig.types || []).map((t) => {
+    const d = display.get(t.resource_type) || t;
+    return {
+      id: t.resource_type,
+      name: (d.localized_description || '').trim(),
+      sub: (d.localized_subdescription || '').trim(),
+      category: categorize(t.localized_description, t.localized_subdescription),
+    };
+  });
+}
+
+// ---------- calcul des plages libres ----------
+const toMin = (hhmm) => (hhmm === '23:59' ? 1440 : +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5));
+const toHHMM = (min) => (min >= 1439 ? '23:59' : `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`);
+
+// Plages libres continues d'un poste, coupées à [from, to[
+function freeWindows(resource, from, to, people, minDuration) {
+  const windows = [];
+  let cur = null;
+  for (const h of resource.hours || []) {
+    const start = toMin(h.hour);
+    const end = start + (h.granularity || resource.granularity || 30);
+    const free = h.state === 'available' && (h.places_available ?? 0) >= people;
+    const s = Math.max(start, from), e = Math.min(end, to);
+    if (free && e > s) {
+      if (cur && cur.end === s) cur.end = e; else { if (cur) windows.push(cur); cur = { start: s, end: e }; }
+    } else if (cur) { windows.push(cur); cur = null; }
+  }
+  if (cur) windows.push(cur);
+  return windows
+    .filter((w) => w.end - w.start >= minDuration)
+    .map((w) => ({ start: toHHMM(w.start), end: toHHMM(w.end), minutes: w.end - w.start }));
+}
+
+/**
+ * Lance la recherche. onUpdate(snapshot) est appelé à chaque biblio terminée,
+ * pour un affichage progressif. Renvoie le résultat final.
+ * opts: { dates: string[], from: 'HH:MM', to: 'HH:MM', people, minDuration (min), libs: lib[], categories: Set, lang: 'fr'|'en' }
+ */
+export async function search(opts, onUpdate = () => {}) {
+  const from = toMin(opts.from), to = toMin(opts.to);
+  const t0 = Date.now();
+  const results = [], errors = [];
+  let done = 0;
+  const snapshot = () => ({ results, errors, progress: { done, total: opts.libs.length }, stats: { ms: Date.now() - t0 } });
+
+  await Promise.all(opts.libs.map(async (lib) => {
+    try {
+      const types = (await libraryTypes(lib, opts.lang)).filter((t) => opts.categories.has(t.category));
+      await Promise.all(types.flatMap((type) => opts.dates.map(async (date) => {
+        try {
+          const resources = await cached(`slots:${opts.lang}:${lib.uuid}:${type.id}:${date}`, SLOTS_TTL,
+            () => getJson(`${API}/resources/${lib.uuid}/available?date=${date}&type=${type.id}`, opts.lang));
+          const seats = [];
+          for (const r of resources || []) {
+            const windows = freeWindows(r, from, to, opts.people, opts.minDuration);
+            if (windows.length) seats.push({
+              id: r.resource_id, name: r.resource_name, capacity: r.capacity, windows,
+              // durée max d'une réservation (ex. 8 × 30 min = 4 h), pour construire un lien valide
+              maxMinutes: r.time_slot_count && r.granularity ? r.time_slot_count * r.granularity : null,
+              granularity: r.granularity || 30,
+            });
+          }
+          if (seats.length) results.push({
+            date, library: lib.name, slug: lib.slug, uuid: lib.uuid, address: lib.address,
+            typeId: type.id, typeName: type.name, typeSub: type.sub, category: type.category, seats,
+          });
+        } catch (e) { errors.push(`${lib.name} / ${type.name} (${date}) : ${e.message}`); }
+      })));
+    } catch (e) { errors.push(`${lib.name} : ${e.message}`); }
+    done++;
+    onUpdate(snapshot());
+  }));
+  return snapshot();
+}

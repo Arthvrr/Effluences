@@ -1,0 +1,9 @@
+{
+  "name": "effluences",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Places libres dans toutes les bibliothèques de Padoue (via Affluences) — site statique",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.js" }
+}
