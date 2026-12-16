@@ -12,11 +12,12 @@
     var d = document.documentElement, theme = null, lang = null;
     try { theme = localStorage.getItem('eff-theme'); lang = localStorage.getItem('eff-lang'); } catch (e) {}
     if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    if (lang !== 'fr' && lang !== 'en') lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en';
+    if (lang !== 'fr' && lang !== 'en' && lang !== 'it') { var nl = (navigator.language || '').toLowerCase(); lang = nl.indexOf('fr') === 0 ? 'fr' : nl.indexOf('it') === 0 ? 'it' : 'en'; }
     d.dataset.theme = theme; d.lang = lang;
     document.getElementById('themeColor').content = theme === 'dark' ? '#0d1214' : '#ffffff';
   })();
 </script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f766e'/%3E%3Cpath d='M7 13c3-3 6 3 9 0s6 3 9 0M7 19c3-3 6 3 9 0s6 3 9 0' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -58,8 +59,6 @@
   .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; }
   .brand-name { font-weight: 760; font-size: 21px; letter-spacing: -.03em; color: var(--accent); }
   .nav-right { justify-self: end; color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 10px; }
-  .live { display: inline-flex; align-items: center; gap: 8px; margin-right: 4px; }
-  @media (max-width: 1080px) { .live { display: none; } }
   .validate-btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 13.5px; font-weight: 650; white-space: nowrap; transition: border-color .15s; }
   .validate-btn svg { color: var(--accent); flex: none; }
   .validate-btn:hover { border-color: var(--accent); }
@@ -74,7 +73,6 @@
   .icon-btn .sun { display: none; }
   :root[data-theme="dark"] .icon-btn .sun { display: block; }
   :root[data-theme="dark"] .icon-btn .moon { display: none; }
-  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 25%, transparent); }
 
   .mini { display: flex; align-items: center; gap: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm); padding: 6px 6px 6px 18px; font-size: 14px; font-weight: 600; opacity: 0; transform: translateY(-6px) scale(.97); pointer-events: none; transition: .2s; white-space: nowrap; max-width: 100%; }
   .nav.show-mini .mini { opacity: 1; transform: none; pointer-events: auto; }
@@ -333,6 +331,83 @@
   footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px); background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; opacity: 0; transition: .22s; pointer-events: none; z-index: 50; box-shadow: var(--shadow-lg); }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* ---------- vues : places libres / carte ---------- */
+  .view-switch { display: inline-flex; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 4px; margin: 18px auto 0; }
+  .view-switch button { border: 0; background: transparent; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 650; color: var(--ink-2); display: inline-flex; gap: 7px; align-items: center; }
+  .view-switch button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+  .hero.compact-hero .view-switch { margin-top: 14px; }
+
+  /* recherches récentes */
+  .recent { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 14px auto 0; max-width: 940px; }
+  .recent:empty { display: none; }
+  .recent-label { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .rchip { display: inline-flex; align-items: center; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); font-size: 13px; overflow: hidden; }
+  .rchip button { border: 0; background: transparent; padding: 6px 4px 6px 12px; font-weight: 550; color: var(--ink-2); white-space: nowrap; }
+  .rchip button.x { padding: 6px 10px 6px 6px; color: var(--muted); font-size: 14px; line-height: 1; }
+  .rchip:hover { border-color: var(--ink); }
+  .rchip button:first-child:hover { color: var(--ink); }
+  .rchip button.x:hover { color: var(--warn); }
+  @media (max-width: 760px) { .recent { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; } .recent-label { display: none; } }
+
+  /* favoris */
+  .star { border: 0; background: transparent; width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 17px; line-height: 1; color: var(--line-2); flex: none; padding: 0; }
+  .star:hover { background: var(--surface-2); color: #f5b301; }
+  .star.on { color: #f5b301; }
+  .card-title { display: flex; align-items: center; gap: 4px; margin-left: -6px; }
+  .card-title .star { margin-right: 2px; }
+  .lib-row { display: flex; align-items: center; gap: 2px; border-radius: 10px; }
+  .lib-row:hover { background: var(--surface-2); }
+  .lib-row label { flex: 1; }
+  .lib-row label:hover { background: transparent; }
+  .lib-row[hidden] { display: none; }
+  .live-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--line-2)); flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--line-2)) 22%, transparent); }
+
+  /* carte */
+  .map-view { padding-top: 18px; padding-bottom: 64px; }
+  .map-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .map-head h2 { margin: 0; font-size: 26px; letter-spacing: -.03em; font-weight: 760; }
+  .map-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .map-grid { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .map-grid { grid-template-columns: 1fr; } }
+  #map { height: 600px; border-radius: 22px; border: 1px solid var(--line); overflow: hidden; background: var(--surface-2); z-index: 0; }
+  @media (max-width: 900px) { #map { height: 58vh; } }
+  .side { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
+  .side h3 { margin: 0; padding: 16px 18px 10px; font-size: 15px; }
+  .side-list { max-height: 540px; overflow: auto; }
+  .side-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; width: 100%; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; padding: 10px 18px; }
+  .side-item:hover { background: var(--bg-2); }
+  .side-item b { font-size: 13.5px; font-weight: 620; display: block; }
+  .side-item small { color: var(--muted); font-size: 12px; }
+  .side-item .pct { font-weight: 750; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .pin { transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; padding: 3px 8px; border-radius: 999px; background: var(--c); color: #fff; font: 750 12px/1.3 var(--font); border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; }
+  :root[data-theme="dark"] .pin { border-color: #0d1214; }
+  .pin.fav::before { content: "★"; color: #ffe27a; }
+  .leaflet-div-icon.pin-wrap { background: transparent; border: 0; }
+  .leaflet-popup-content-wrapper { border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lg); }
+  .leaflet-popup-tip { background: var(--surface); }
+  .leaflet-popup-content { margin: 16px 18px; font: 14px/1.45 var(--font); min-width: 240px; }
+  .leaflet-container a.leaflet-popup-close-button { color: var(--muted); top: 6px; right: 6px; }
+  .leaflet-container { font-family: var(--font); }
+  .pop-lib h4 { margin: 0 26px 2px 0; font-size: 15.5px; display: flex; align-items: center; gap: 2px; }
+  .pop-lib .addr { color: var(--muted); font-size: 12.5px; }
+  .occ { margin: 12px 0 4px; }
+  .occ-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 650; }
+  .occ-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+  .occ-bar i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+  .week { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .week td { padding: 2px 0; color: var(--ink-2); }
+  .week td:last-child { text-align: right; }
+  .week tr.today td { color: var(--ink); font-weight: 700; }
+  .pop-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .pop-actions button, .pop-actions a { border: 0; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 650; text-decoration: none; cursor: pointer; }
+  .pop-actions .primary { background: var(--ink); color: var(--bg); }
+  .pop-actions .secondary { background: var(--surface-2); color: var(--ink); }
+  .map-note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+  #map.map-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.6); }
+  #map .leaflet-tile-pane { filter: saturate(.75); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -346,7 +421,6 @@
     </a>
     <button type="button" class="mini" id="mini" data-i18n-aria="miniAria"></button>
     <div class="nav-right">
-      <span class="live"><span class="live-dot" aria-hidden="true"></span><span data-i18n="live"></span></span>
       <a class="validate-btn" id="validateBtn" target="_blank" rel="noopener" data-i18n-title="validateTitle">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>
         <span data-i18n="validate"></span>
@@ -354,6 +428,7 @@
       <div class="lang-switch" role="group" data-i18n-aria="langAria">
         <button type="button" data-lang="fr" lang="fr">FR</button>
         <button type="button" data-lang="en" lang="en">EN</button>
+        <button type="button" data-lang="it" lang="it">IT</button>
       </div>
       <button type="button" class="icon-btn" id="themeBtn">
         <svg class="moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -422,6 +497,7 @@
             <input type="search" id="libFilter" data-i18n-placeholder="libFilter" data-i18n-aria="libFilterAria">
             <button type="button" class="txt-btn" data-all="1" data-i18n="all"></button>
             <button type="button" class="txt-btn" data-all="0" data-i18n="none"></button>
+            <button type="button" class="txt-btn" id="favsOnly" data-i18n="favsOnly"></button>
           </div>
           <div class="lib-list" id="libs"><p class="hint" data-i18n="loading"></p></div>
           <div class="pop-foot"><span></span><button type="submit" class="ok-btn" data-i18n="search"></button></div>
@@ -434,9 +510,31 @@
     </div>
     <div class="form-msg" id="formMsg" role="alert"></div>
   </form>
+  <div class="recent" id="recent"></div>
+  <div class="view-switch" role="tablist">
+    <button type="button" role="tab" data-view="list"><span aria-hidden="true">🔎</span><span data-i18n="viewList"></span></button>
+    <button type="button" role="tab" data-view="map"><span aria-hidden="true">🗺️</span><span data-i18n="viewMap"></span></button>
+  </div>
 </section>
 
 <main class="results wrap" id="results" aria-live="polite"></main>
+
+<section class="map-view wrap" id="mapView" hidden>
+  <div class="map-head">
+    <div><h2 data-i18n="mapTitle"></h2><p id="mapSub"></p></div>
+    <div class="legend">
+      <span><i class="dot" style="--c:#16a34a"></i><span data-i18n="legendLow"></span></span>
+      <span><i class="dot" style="--c:#f59e0b"></i><span data-i18n="legendMid"></span></span>
+      <span><i class="dot" style="--c:#ef4444"></i><span data-i18n="legendHigh"></span></span>
+      <span><i class="dot" style="--c:#94a3b8"></i><span data-i18n="legendClosed"></span></span>
+    </div>
+  </div>
+  <div class="map-grid">
+    <div id="map" role="region" data-i18n-aria="mapTitle"></div>
+    <aside class="side"><h3 data-i18n="leastBusy"></h3><div class="side-list" id="sideList"></div></aside>
+  </div>
+  <p class="map-note" data-i18n="mapNote"></p>
+</section>
 
 <footer><div class="wrap"><span data-i18n="footerLeft"></span><span data-i18n="footerRight"></span></div></footer>
 <div class="toast" id="toast" role="status"></div>
@@ -460,7 +558,6 @@ const I18N = {
     description: 'Toutes les places libres des bibliothèques Unipd de Padoue, filtrées par jour, heure et durée.',
     homeAria: 'effluences, accueil', miniAria: 'Modifier la recherche', langAria: 'Langue',
     themeToDark: 'Passer en mode sombre', themeToLight: 'Passer en mode clair',
-    live: 'Biblis Unipd · Padoue · en direct',
     heroTitle: 'Trouve une place en bibli,<br><em>sans la foule.</em>',
     heroSub: "Toutes les places libres des bibliothèques de l'Université de Padoue, en une seule recherche.",
     segWhen: 'Quand', segHours: 'Horaires', segDur: 'Durée', segPeople: 'Qui', segWhere: 'Où',
@@ -477,6 +574,13 @@ const I18N = {
     footerRight: "Données publiques d'Affluences (API non officielle). La réservation se fait sur Affluences.",
     validate: 'Valider ma présence', validateTitle: 'Valider ma présence sur Affluences avec le code affiché dans la biblio',
     validateHint: '📍 Une fois sur place, valide ta présence avec le code affiché dans la biblio, sinon ta place est libérée.',
+    viewList: 'Places libres', viewMap: 'Carte en direct', recent: 'Récentes', removeRecent: 'Supprimer cette recherche',
+    favAdd: 'Ajouter aux favoris', favRemove: 'Retirer des favoris', favsOnly: '⭐ Favoris', noFavs: 'Ajoute des favoris avec l’étoile ⭐',
+    mapTitle: 'Affluence en direct', mapSub: (t) => `Taux d'occupation mesuré par Affluences · mis à jour à ${t}`, mapLoading: "Chargement de l'affluence…",
+    legendLow: 'Calme', legendMid: 'Animé', legendHigh: 'Bondé', legendClosed: 'Fermé ou inconnu',
+    occupied: (n) => `${n} % occupé`, noLive: 'Pas de mesure en direct', hoursWeek: 'Horaires de la semaine', closed: 'Fermé',
+    seeSeats: 'Voir les places libres', leastBusy: 'Les moins remplies maintenant', onAffluences: 'Affluences ↗',
+    mapNote: "Le taux d'occupation vient des capteurs d'Affluences (le même que sur leur app). Les réservations sont un autre indicateur : une biblio peut être calme mais déjà toute réservée.",
     cats: { seat: 'Place assise', group: 'Groupe', pc: 'Poste PC', guest: 'Ospiti (externes)', accessible: 'Accessible', staff: 'Staff / doctorants' },
     durs: { 30: ['30 min', 'Un petit créneau'], 60: ['1 h', ''], 120: ['2 h', ''], 180: ['3 h', ''], 240: ['4 h', "Max. d'une résa dans la plupart des biblis"], full: ['Toute la plage', 'Le même poste du début à la fin'] },
     presets: ['Matin', 'Aprèm', 'Soirée', 'Journée', 'Tout'],
@@ -514,7 +618,6 @@ const I18N = {
     description: 'Every free seat in the University of Padua libraries, filtered by day, time and duration.',
     homeAria: 'effluences, home', miniAria: 'Edit search', langAria: 'Language',
     themeToDark: 'Switch to dark mode', themeToLight: 'Switch to light mode',
-    live: 'Unipd libraries · Padua · live',
     heroTitle: 'Find a library seat,<br><em>skip the crowd.</em>',
     heroSub: 'Every free seat in the University of Padua libraries, in a single search.',
     segWhen: 'When', segHours: 'Hours', segDur: 'Duration', segPeople: 'Who', segWhere: 'Where',
@@ -531,6 +634,13 @@ const I18N = {
     footerRight: 'Public data from Affluences (unofficial API). Bookings are made on Affluences.',
     validate: 'Check in', validateTitle: 'Confirm your presence on Affluences with the code shown in the library',
     validateHint: "📍 Once you're there, confirm your presence with the code shown in the library, or your seat will be released.",
+    viewList: 'Free seats', viewMap: 'Live map', recent: 'Recent', removeRecent: 'Remove this search',
+    favAdd: 'Add to favourites', favRemove: 'Remove from favourites', favsOnly: '⭐ Favourites', noFavs: 'Add favourites with the star ⭐',
+    mapTitle: 'Live occupancy', mapSub: (t) => `Occupancy measured by Affluences · updated at ${t}`, mapLoading: 'Loading occupancy…',
+    legendLow: 'Quiet', legendMid: 'Busy', legendHigh: 'Packed', legendClosed: 'Closed or unknown',
+    occupied: (n) => `${n}% full`, noLive: 'No live data', hoursWeek: 'Opening hours this week', closed: 'Closed',
+    seeSeats: 'See free seats', leastBusy: 'Least busy right now', onAffluences: 'Affluences ↗',
+    mapNote: 'Occupancy comes from Affluences sensors (same as in their app). Bookings are a different measure: a library can be quiet yet fully booked.',
     cats: { seat: 'Seat', group: 'Group', pc: 'PC station', guest: 'Guests (external)', accessible: 'Accessible', staff: 'Staff / PhD' },
     durs: { 30: ['30 min', 'A short slot'], 60: ['1 h', ''], 120: ['2 h', ''], 180: ['3 h', ''], 240: ['4 h', 'Max booking length in most libraries'], full: ['Whole range', 'Same seat from start to end'] },
     presets: ['Morning', 'Afternoon', 'Evening', 'Day', 'All day'],
@@ -562,8 +672,68 @@ const I18N = {
     openSeat: (name, t) => `Open ${name} on Affluences at ${t}`, capacity: (n) => `${n} seats`,
     barTitle: (t, n) => `${t} · ${pl(n, 'free seat', 'free seats')}`,
   },
+  it: {
+    locale: 'it-IT', affluences: 'it',
+    title: 'effluences — trova un posto in biblioteca a Padova',
+    description: 'Tutti i posti liberi nelle biblioteche Unipd di Padova, filtrati per giorno, orario e durata.',
+    homeAria: 'effluences, home', miniAria: 'Modifica la ricerca', langAria: 'Lingua',
+    themeToDark: 'Passa al tema scuro', themeToLight: 'Passa al tema chiaro',
+    heroTitle: 'Trova un posto in biblioteca,<br><em>senza la folla.</em>',
+    heroSub: "Tutti i posti liberi delle biblioteche dell'Università di Padova, in un'unica ricerca.",
+    segWhen: 'Quando', segHours: 'Orari', segDur: 'Durata', segPeople: 'Chi', segWhere: 'Dove',
+    popWhenAria: 'Scegli i giorni', popHoursAria: 'Scegli gli orari', popDurAria: 'Scegli la durata minima', popPeopleAria: 'Numero di persone', popWhereAria: 'Scegli le biblioteche',
+    calLegend: 'Le prenotazioni su Affluences di solito aprono 7 giorni prima. Fino a 7 giorni per ricerca.',
+    clear: 'Cancella', next: 'Avanti', search: 'Cerca',
+    hoursTitle: 'A che ora?', hoursHint: 'Cerchiamo i posti liberi in questa fascia oraria.', from: 'Dalle', to: 'Alle',
+    durTitle: 'Per quanto tempo, almeno?', durHint: 'Durata minima di una fascia libera continua sullo stesso posto.',
+    peopleTitle: 'Persone', peopleSub: 'Allo stesso posto o allo stesso tavolo', minusAria: 'Una persona in meno', plusAria: 'Una persona in più',
+    peopleHint: 'Per studiare in gruppo, attiva anche « Gruppo » in « Dove »: sono i tavoli e le sale per lo studio di gruppo.',
+    seatType: 'Tipo di posto', libraries: 'Biblioteche', libFilter: 'Cerca una biblioteca…', libFilterAria: 'Cerca una biblioteca',
+    all: 'Tutte', none: 'Nessuna', loading: 'Caricamento…', libsError: 'Impossibile caricare la lista.',
+    footerLeft: 'effluences · fatto per gli studenti di Padova',
+    footerRight: 'Dati pubblici di Affluences (API non ufficiale). La prenotazione si fa su Affluences.',
+    cats: { seat: 'Posto a sedere', group: 'Gruppo', pc: 'Postazione PC', guest: 'Ospiti (esterni)', accessible: 'Accessibile', staff: 'Staff / dottorandi' },
+    durs: { 30: ['30 min', 'Una fascia breve'], 60: ['1 h', ''], 120: ['2 h', ''], 180: ['3 h', ''], 240: ['4 h', 'Durata massima di una prenotazione nella maggior parte delle biblioteche'], full: ['Tutta la fascia', 'Lo stesso posto dall’inizio alla fine'] },
+    presets: ['Mattina', 'Pomeriggio', 'Sera', 'Giornata', 'Tutto'],
+    today: 'Oggi', tomorrow: 'Domani', weekend: 'Questo weekend', next7: 'Prossimi 7 giorni',
+    dow: ['L', 'M', 'M', 'G', 'V', 'S', 'D'], prevMonth: 'Mese precedente', nextMonth: 'Mese successivo',
+    nDays: (n) => pl(n, 'giorno', 'giorni'), maxDays: (n) => `Massimo ${n} giorni per ricerca`,
+    pickDays: 'Scegli i giorni', pickLibs: 'Scegli le biblioteche', whenQ: 'Quando?',
+    durValue: (m) => `${fmtDur(m)} min.`, wholeRange: 'Tutta la fascia', continuous: 'di fila',
+    nPeople: (n) => pl(n, 'persona', 'persone'), allLibs: 'Tutte le biblioteche', nLibs: (n) => `${n} biblioteche`,
+    errDay: 'Scegli almeno un giorno.', errHours: "L'ora di fine deve essere dopo l'ora di inizio.", errType: 'Scegli almeno un tipo di posto.', errLib: 'Scegli almeno una biblioteca.',
+    failTitle: 'Ricerca non riuscita', failText: (m) => `${m}. Riprova tra un attimo.`,
+    features: [['🗓️', 'Un unico modulo', 'I tuoi giorni, i tuoi orari, la tua durata: effluences controlla tutte le sale di tutte le biblioteche in un colpo solo.'],
+      ['📍', 'Dritto al posto', 'Clicca su una fascia: la pagina Affluences si apre già filtrata su quel posto, quel giorno e quell’ora.'],
+      ['🔗', 'Condividi con gli amici', 'La tua ricerca sta in un link: mandalo e tutti vedono gli stessi posti.']],
+    touring: (n) => `Facciamo il giro di ${pl(n, 'biblioteca', 'biblioteche')}…`,
+    remaining: (left, done, total) => `Ancora ${pl(left, 'biblioteca', 'biblioteche')} da controllare… (${done}/${total})`,
+    freeSeats: (n) => (n > 1 ? 'posti liberi' : 'posto libero'), inLibs: (n) => `in ${pl(n, 'biblioteca', 'biblioteche')}`,
+    atLeast: (m) => `almeno ${fmtDur(m)}`, pers: (n) => `${n} pers.`,
+    sort: 'Ordina', sortBest: 'Fascia più lunga', sortCount: 'Più posti', sortName: 'A → Z',
+    share: 'Condividi', shareText: 'Posti liberi in biblioteca:', copied: 'Link copiato ✓',
+    tabSeats: (n) => pl(n, 'posto', 'posti'), full: 'pieno',
+    notice: (n) => `⚠︎ ${pl(n, 'sala non ha', 'sale non hanno')} risposto: i risultati potrebbero essere incompleti.`,
+    notOpen: 'Non ancora aperto', notOpenText: (d) => `Le prenotazioni su Affluences di solito aprono ${d} giorni prima. Torna più vicino alla data o scegli un giorno più vicino.`,
+    allTaken: 'Tutto occupato', allTakenText: 'Nessuna fascia libera con questi filtri. Prova una durata più breve, altri orari o altri giorni.',
+    nothingDay: 'Niente quel giorno', nothingDayText: 'Nessun posto corrisponde per questa data. Guarda gli altri giorni.',
+    seatsWord: (n) => (n > 1 ? 'posti' : 'posto'), roomFree: (n) => (n > 1 ? 'liberi' : 'libero'), upTo: (m) => `fino a ${fmtDur(m)}`,
+    moreSeats: (n) => `Mostra ${pl(n, 'altro posto', 'altri posti')}`, moreRooms: (n) => `Mostra ${pl(n, 'altra sala', 'altre sale')}`,
+    maxPerBooking: (m) => `Max. ${fmtDur(m)} per prenotazione`, wholeRoom: 'Tutta la sala su Affluences ↗',
+    openSeat: (name, x) => `Apri ${name} su Affluences alle ${x}`, capacity: (n) => `${n} posti`,
+    barTitle: (x, n) => `${x} · ${pl(n, 'posto libero', 'posti liberi')}`,
+    validate: 'Convalida la presenza', validateTitle: 'Convalida la tua presenza su Affluences con il codice esposto in biblioteca',
+    validateHint: '📍 Una volta arrivato, convalida la tua presenza con il codice esposto in biblioteca, altrimenti il posto viene liberato.',
+    viewList: 'Posti liberi', viewMap: 'Mappa in diretta', recent: 'Recenti', removeRecent: 'Elimina questa ricerca',
+    favAdd: 'Aggiungi ai preferiti', favRemove: 'Rimuovi dai preferiti', favsOnly: '⭐ Preferiti', noFavs: 'Aggiungi preferiti con la stella ⭐',
+    mapTitle: 'Affluenza in diretta', mapSub: (x) => `Tasso di occupazione misurato da Affluences · aggiornato alle ${x}`, mapLoading: 'Caricamento affluenza…',
+    legendLow: 'Tranquilla', legendMid: 'Movimentata', legendHigh: 'Piena', legendClosed: 'Chiusa o sconosciuto',
+    occupied: (n) => `occupata al ${n}%`, noLive: 'Nessun dato in diretta', hoursWeek: 'Orari della settimana', closed: 'Chiusa',
+    seeSeats: 'Vedi posti liberi', leastBusy: 'Le meno piene adesso', onAffluences: 'Affluences ↗',
+    mapNote: "Il tasso di occupazione viene dai sensori di Affluences (lo stesso della loro app). Le prenotazioni sono un'altra misura: una biblioteca può essere tranquilla ma già tutta prenotata.",
+  },
 };
-let lang = document.documentElement.lang === 'en' ? 'en' : 'fr';
+let lang = ['en', 'it'].includes(document.documentElement.lang) ? document.documentElement.lang : 'fr';
 const t = (k, ...a) => { const v = I18N[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 const loc = () => I18N[lang].locale;
 function nf(n) { return n.toLocaleString(loc()); }
@@ -593,6 +763,7 @@ function setTheme(theme, persist = true) {
   $('#themeColor').content = theme === 'dark' ? '#0d1214' : '#ffffff';
   if (persist) localStorage.setItem('eff-theme', theme);
   syncThemeBtn();
+  if (mapState.map) setTiles();
 }
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 // tant qu'on n'a pas choisi, on suit le réglage du système
@@ -749,19 +920,43 @@ $('#types').onchange = (e) => { e.target.checked ? state.cats.add(e.target.value
 
 let LIBS = [];
 const LIB = {};
+
+// ---------- favoris (gardés dans le navigateur, pas de compte) ----------
+const favs = new Set(JSON.parse(localStorage.getItem('eff-favs') || '[]'));
+const isFav = (uuid) => favs.has(uuid);
+const starBtn = (uuid) => `<button type="button" class="star ${isFav(uuid) ? 'on' : ''}" data-fav="${uuid}" aria-pressed="${isFav(uuid)}" aria-label="${isFav(uuid) ? t('favRemove') : t('favAdd')}" title="${isFav(uuid) ? t('favRemove') : t('favAdd')}">${isFav(uuid) ? '★' : '☆'}</button>`;
+function toggleFav(uuid) {
+  favs.has(uuid) ? favs.delete(uuid) : favs.add(uuid);
+  localStorage.setItem('eff-favs', JSON.stringify([...favs]));
+  renderLibList(); renderSide(); if (last) render(); if (mapState.map) refreshMarkers();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-fav]'); if (b) { e.preventDefault(); e.stopPropagation(); toggleFav(b.dataset.fav); } });
+const favFirst = (a, b) => (isFav(b.uuid) ? 1 : 0) - (isFav(a.uuid) ? 1 : 0);
+
+function renderLibList() {
+  if (!LIBS.length) return;
+  const q = $('#libFilter').value.toLowerCase().trim();
+  $('#libs').innerHTML = [...LIBS].sort(favFirst).map((l) => `<div class="lib-row" data-name="${esc((l.name + ' ' + l.address).toLowerCase())}" ${q && !(l.name + ' ' + l.address).toLowerCase().includes(q) ? 'hidden' : ''}>
+    ${starBtn(l.uuid)}<label><input type="checkbox" value="${l.uuid}" ${state.libs.has(l.uuid) ? 'checked' : ''}><span>${esc(l.name)}<small>${esc(l.address)}</small></span></label></div>`).join('');
+}
 const libsReady = fetch('libraries.json').then((r) => r.json()).then((libs) => {
   LIBS = libs; libs.forEach((l) => (LIB[l.uuid] = l));
   const savedLibs = pick('libs', '');
   state.libs = new Set(savedLibs ? savedLibs.split(',').filter((u) => LIB[u]) : libs.filter((l) => !l.outside).map((l) => l.uuid));
-  $('#libs').innerHTML = libs.map((l) => `<label data-name="${esc((l.name + ' ' + l.address).toLowerCase())}"><input type="checkbox" value="${l.uuid}" ${state.libs.has(l.uuid) ? 'checked' : ''}><span>${esc(l.name)}<small>${esc(l.address)}</small></span></label>`).join('');
+  renderLibList();
   updateValues();
 }).catch(() => { $('#libs').innerHTML = `<p class="hint">${t('libsError')}</p>`; });
 $('#libs').onchange = (e) => { e.target.checked ? state.libs.add(e.target.value) : state.libs.delete(e.target.value); updateValues(); };
-$('#libFilter').oninput = (e) => { const q = e.target.value.toLowerCase().trim(); $$('#libs label').forEach((l) => (l.hidden = !l.dataset.name.includes(q))); };
+$('#libFilter').oninput = (e) => { const q = e.target.value.toLowerCase().trim(); $$('#libs .lib-row').forEach((l) => (l.hidden = !l.dataset.name.includes(q))); };
 $$('.lib-tools [data-all]').forEach((b) => b.onclick = () => {
-  $$('#libs label:not([hidden]) input').forEach((c) => { c.checked = b.dataset.all === '1'; c.checked ? state.libs.add(c.value) : state.libs.delete(c.value); });
+  $$('#libs .lib-row:not([hidden]) input').forEach((c) => { c.checked = b.dataset.all === '1'; c.checked ? state.libs.add(c.value) : state.libs.delete(c.value); });
   updateValues();
 });
+$('#favsOnly').onclick = () => {
+  if (!favs.size) return toast(t('noFavs'));
+  state.libs = new Set([...favs].filter((u) => LIB[u]));
+  renderLibList(); updateValues();
+};
 
 // ---------- valeurs affichées dans la barre ----------
 function updateValues() {
@@ -775,6 +970,46 @@ function updateValues() {
   set('#v-where', whereTxt && `${whereTxt} · ${[...state.cats].map((c) => CAT_ICONS[c]).join('')}`, t('pickLibs'));
   $('#mini').innerHTML = `<span>${esc(datesLabel([...state.dates]) || t('whenQ'))}</span><span>${state.from}–${showT(state.to)}</span><span>${state.dur === 'full' ? t('continuous') : t('durValue', +state.dur)}</span><span class="go" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>`;
 }
+
+// ---------- recherches récentes (gardées dans le navigateur) ----------
+const RECENT_MAX = 6;
+let recent = JSON.parse(localStorage.getItem('eff-recent') || '[]');
+const recentKey = (r) => [r.dates, r.from, r.to, r.dur, r.people, r.cats, r.libs].join('|');
+function saveRecent(r) {
+  recent = [r, ...recent.filter((x) => recentKey(x) !== recentKey(r))].slice(0, RECENT_MAX);
+  localStorage.setItem('eff-recent', JSON.stringify(recent));
+  renderRecent();
+}
+// des jours déjà passés sont remplacés par les mêmes jours de la semaine à venir
+function futureDates(dates) {
+  const out = dates.split(',').map((d) => {
+    if (d >= TODAY_ISO) return d;
+    const wd = parseIso(d).getDay(); const add = (wd - TODAY.getDay() + 7) % 7;
+    return iso(addDays(TODAY, add));
+  });
+  return [...new Set(out)].sort();
+}
+function recentLabel(r) {
+  const nLibs = r.libs ? r.libs.split(',').length : 0;
+  const where = !nLibs || nLibs === LIBS.length ? '' : nLibs === 1 ? ` · ${LIB[r.libs]?.name || ''}` : ` · ${t('nLibs', nLibs)}`;
+  return `${datesLabel(futureDates(r.dates))} · ${r.from}–${showT(r.to)} · ${r.dur === 'full' ? t('continuous') : fmtDur(+r.dur)}${where}`;
+}
+function renderRecent() {
+  $('#recent').innerHTML = recent.length ? `<span class="recent-label">🕘 ${t('recent')}</span>` + recent.map((r, i) =>
+    `<span class="rchip"><button type="button" data-recent="${i}">${esc(recentLabel(r))}</button><button type="button" class="x" data-recent-del="${i}" aria-label="${t('removeRecent')}">×</button></span>`).join('') : '';
+}
+$('#recent').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-recent-del]');
+  if (del) { recent.splice(+del.dataset.recentDel, 1); localStorage.setItem('eff-recent', JSON.stringify(recent)); renderRecent(); return; }
+  const b = e.target.closest('[data-recent]'); if (!b) return;
+  const r = recent[+b.dataset.recent];
+  state.dates = new Set(futureDates(r.dates).filter((d) => d <= LAST_ISO));
+  state.from = r.from; state.to = r.to; $('#from').value = r.from; $('#to').value = r.to;
+  state.dur = r.dur; state.people = +r.people; state.cats = new Set(r.cats.split(','));
+  state.libs = new Set(r.libs ? r.libs.split(',').filter((u) => LIB[u]) : LIBS.map((l) => l.uuid));
+  renderDurations(); renderTypes(); renderLibList(); syncTimes(); syncPeople();
+  runSearch();
+});
 
 // ---------- barre réduite au scroll ----------
 const nav = $('#nav');
@@ -800,6 +1035,8 @@ async function runSearch({ keepView = false } = {}) {
   const minDuration = state.dur === 'full' ? toMin(state.to) - toMin(state.from) : +state.dur;
   const f = { dates: dates.join(','), from: state.from, to: state.to, people: String(state.people), categories: [...state.cats].join(','), libs: state.libs ? [...state.libs].join(',') : '', minDuration: String(minDuration), durChoice: state.dur };
   localStorage.setItem('eff-filters', JSON.stringify({ dates: f.dates, from: f.from, to: f.to, people: f.people, categories: f.categories, libs: f.libs, minDuration: state.dur }));
+  if (!keepView) saveRecent({ dates: f.dates, from: f.from, to: f.to, dur: state.dur, people: f.people, cats: f.categories, libs: f.libs });
+  setView('list');
   history.replaceState(null, '', `?${new URLSearchParams({ dates: f.dates, from: f.from, to: f.to, minDuration: state.dur, people: f.people, categories: f.categories })}`);
 
   $('#hero').classList.add('compact-hero');
@@ -828,6 +1065,7 @@ async function runSearch({ keepView = false } = {}) {
       dates, from: f.from, to: f.to, people: state.people, minDuration, libs, categories: new Set(state.cats), lang,
     }, (snap) => show(snap, true));
     show(data, false);
+    if (id === searchId && dates.includes(TODAY_ISO)) loadLive().then(() => { if (id === searchId) render(); });
   } catch (err) {
     if (id === searchId) $('#results').innerHTML = emptyBox('😵', t('failTitle'), esc(t('failText', err.message)));
   }
@@ -909,7 +1147,7 @@ function render() {
   const perDay = Object.fromEntries(days.map((d) => [d, results.filter((r) => r.date === d).reduce((n, r) => n + r.seats.length, 0)]));
   const libs = groupDay(results, view.day);
   const sorters = { best: (a, b) => b.best - a.best || b.count - a.count, count: (a, b) => b.count - a.count, name: (a, b) => a.name.localeCompare(b.name, 'it') };
-  libs.sort(sorters[view.sort]);
+  libs.sort((a, b) => favFirst(a, b) || sorters[view.sort](a, b));
   const total = perDay[view.day] || 0;
 
   let html = `<div class="res-head">
@@ -936,8 +1174,8 @@ function render() {
       view.seen.add(seenKey);
       const allRooms = view.allRooms.has(seenKey);
       return `<article class="card ${isNew ? 'new' : ''}" style="animation-delay:${Math.min(i, 8) * 35}ms">
-        <div class="card-head"><h3>${esc(lib.name)}</h3><div class="stat"><b>${nf(lib.count)}</b><span>${t('seatsWord', lib.count)}</span></div>
-          <a class="addr" href="${maps}" target="_blank" rel="noopener">${esc(lib.address)}</a></div>
+        <div class="card-head"><div class="card-title">${starBtn(lib.uuid)}<h3>${esc(lib.name)}</h3></div><div class="stat"><b>${nf(lib.count)}</b><span>${t('seatsWord', lib.count)}</span></div>
+          <a class="addr" href="${maps}" target="_blank" rel="noopener">${esc(lib.address)}</a>${view.day === TODAY_ISO ? liveLine(lib.uuid) : ''}</div>
         ${timeline(lib, from, to)}
         <div class="rooms">${lib.rooms.map((room, ri) => {
           const key = `${room.date}:${room.uuid}:${room.typeId}`;
@@ -981,8 +1219,152 @@ let toastT;
 function toast(x) { const el = $('#toast'); el.textContent = x; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1900); }
 
 // ---------- langue ----------
+// ---------- vues : places libres / carte ----------
+let currentView = 'list';
+function setView(v) {
+  currentView = v;
+  $('#results').hidden = v !== 'list';
+  $('#mapView').hidden = v !== 'map';
+  $$('.view-switch [data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  if (v === 'map') openMap();
+}
+$$('.view-switch [data-view]').forEach((b) => b.onclick = () => setView(b.dataset.view));
+
+// ---------- affluence en direct ----------
+const mapState = { map: null, tiles: null, markers: new Map(), live: new Map(), updatedAt: null, timer: null, loading: null };
+const CLOSED_STATES = ['closed', 'will_open'];
+function occColor(d) {
+  if (!d || d.occupancy == null || (d.state && CLOSED_STATES.includes(d.state.code))) return '#94a3b8';
+  return d.occupancy < 50 ? '#16a34a' : d.occupancy < 80 ? '#f59e0b' : '#ef4444';
+}
+const isClosed = (d) => !!(d?.state && CLOSED_STATES.includes(d.state.code));
+function liveLine(uuid) {
+  const d = mapState.live.get(uuid);
+  if (!d || (d.occupancy == null && !d.state)) return '';
+  const parts = [d.occupancy != null && !isClosed(d) ? t('occupied', d.occupancy) : '', d.state?.label || ''].filter(Boolean);
+  return `<div class="live-line"><i class="dot" style="--c:${occColor(d)}"></i>${esc(parts.join(' · '))}</div>`;
+}
+function loadLive({ fresh = false } = {}) {
+  if (mapState.loading && !fresh) return mapState.loading;
+  const l = lang;
+  mapState.loading = Promise.all(LIBS.map((lib) => effluences.liveData(lib, l, { fresh })
+    .then((d) => mapState.live.set(lib.uuid, d)).catch(() => {})))
+    .then(() => { mapState.updatedAt = new Date(); if (mapState.map) { refreshMarkers(); renderSide(); } updateMapSub(); })
+    .finally(() => { mapState.loading = null; });
+  return mapState.loading;
+}
+function updateMapSub() {
+  $('#mapSub').textContent = mapState.updatedAt ? t('mapSub', mapState.updatedAt.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })) : t('mapLoading');
+}
+
+// ---------- carte (Leaflet, chargé seulement quand on ouvre la carte) ----------
+let leafletReady = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (!leafletReady) leafletReady = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    sc.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+    sc.crossOrigin = '';
+    sc.onload = resolve; sc.onerror = () => { leafletReady = null; reject(new Error('Leaflet')); };
+    document.head.appendChild(sc);
+  });
+  return leafletReady;
+}
+// fond OpenStreetMap ; en mode sombre, un filtre CSS l'assombrit (voir .map-dark)
+function setTiles() {
+  $('#map').classList.toggle('map-dark', document.documentElement.dataset.theme === 'dark');
+  if (mapState.tiles) return;
+  mapState.tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(mapState.map);
+}
+async function openMap() {
+  updateMapSub();
+  await libsReady;
+  try { await loadLeaflet(); } catch { $('#map').innerHTML = `<p class="hint" style="padding:20px">${t('libsError')}</p>`; return; }
+  if (!mapState.map) {
+    mapState.map = L.map('map', { zoomControl: true, attributionControl: true });
+    setTiles();
+    const pts = LIBS.filter((l) => !l.outside).map((l) => [l.lat, l.lng]);
+    mapState.map.fitBounds(pts, { padding: [30, 30] });
+    refreshMarkers();
+    // la carte vient d'apparaître : on recadre une fois sa taille réelle connue
+    requestAnimationFrame(() => { mapState.map.invalidateSize(); mapState.map.fitBounds(pts, { padding: [30, 30] }); });
+  } else {
+    setTimeout(() => mapState.map.invalidateSize(), 50);
+  }
+  renderSide();
+  loadLive();
+  clearInterval(mapState.timer);
+  mapState.timer = setInterval(() => { if (currentView === 'map' && !document.hidden) loadLive({ fresh: true }); }, 120000);
+}
+function pinHtml(lib) {
+  const d = mapState.live.get(lib.uuid);
+  const label = d?.occupancy != null && !isClosed(d) ? `${d.occupancy}%` : isClosed(d) ? '–' : '•';
+  return `<div class="pin ${isFav(lib.uuid) ? 'fav' : ''}" style="--c:${occColor(d)}">${label}</div>`;
+}
+function weekTable(d) {
+  if (!d?.week) return '';
+  const fmt = (times) => times ? times.reduce((acc, x, i) => (i % 2 ? acc + '–' + x : acc + (i ? ', ' : '') + x), '') : t('closed');
+  return `<table class="week"><caption class="sr">${t('hoursWeek')}</caption>${d.week.map((w) => `<tr class="${w.today ? 'today' : ''}"><td>${esc(w.day)}</td><td>${esc(fmt(w.times))}</td></tr>`).join('')}</table>`;
+}
+function popupHtml(lib) {
+  const d = mapState.live.get(lib.uuid);
+  const c = occColor(d);
+  const occ = d?.occupancy != null && !isClosed(d)
+    ? `<div class="occ"><div class="occ-top"><span>${t('occupied', d.occupancy)}</span><span style="color:var(--muted);font-weight:550">${esc(d.state?.label || '')}</span></div><div class="occ-bar"><i style="--c:${c};width:${d.occupancy}%"></i></div></div>`
+    : `<div class="occ"><div class="occ-top"><span>${esc(d?.state?.label || t('noLive'))}</span></div></div>`;
+  return `<div class="pop-lib"><h4>${starBtn(lib.uuid)}${esc(lib.name)}</h4><div class="addr">${esc(lib.address)}</div>${occ}${weekTable(d)}
+    <div class="pop-actions"><button type="button" class="primary" data-see="${lib.uuid}">${t('seeSeats')}</button><a class="secondary" href="https://affluences.com/${I18N[lang].affluences}/sites/${lib.slug}" target="_blank" rel="noopener">${t('onAffluences')}</a></div></div>`;
+}
+function refreshMarkers() {
+  if (!mapState.map) return;
+  for (const lib of LIBS) {
+    const icon = L.divIcon({ className: 'pin-wrap', html: pinHtml(lib), iconSize: [0, 0] });
+    let m = mapState.markers.get(lib.uuid);
+    if (!m) {
+      m = L.marker([lib.lat, lib.lng], { icon, title: lib.name, riseOnHover: true }).addTo(mapState.map);
+      m.bindPopup(() => popupHtml(lib), { maxWidth: 300 });
+      mapState.markers.set(lib.uuid, m);
+    } else {
+      m.setIcon(icon);
+      if (m.isPopupOpen()) m.setPopupContent(popupHtml(lib));
+    }
+  }
+}
+function renderSide() {
+  if (!LIBS.length) return;
+  const rank = (l) => { const d = mapState.live.get(l.uuid); return d?.occupancy == null || isClosed(d) ? 1000 : d.occupancy; };
+  const list = LIBS.filter((l) => !l.outside).sort((a, b) => favFirst(a, b) || rank(a) - rank(b) || a.name.localeCompare(b.name, 'it'));
+  $('#sideList').innerHTML = list.map((l) => {
+    const d = mapState.live.get(l.uuid);
+    const pct = d?.occupancy != null && !isClosed(d) ? `${d.occupancy}%` : '';
+    return `<button type="button" class="side-item" data-focus="${l.uuid}"><i class="dot" style="--c:${occColor(d)}"></i><span><b>${isFav(l.uuid) ? '★ ' : ''}${esc(l.name)}</b><small>${esc(d?.state?.label || (d ? t('noLive') : t('loading')))}</small></span><span class="pct">${pct}</span></button>`;
+  }).join('');
+}
+$('#sideList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-focus]'); if (!b || !mapState.map) return;
+  const lib = LIB[b.dataset.focus], m = mapState.markers.get(lib.uuid);
+  mapState.map.flyTo([lib.lat, lib.lng], 17, { duration: 0.6 });
+  setTimeout(() => m.openPopup(), 650);
+  if (matchMedia('(max-width: 900px)').matches) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+// « Voir les places libres » depuis la carte : on cherche dans cette biblio uniquement
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-see]'); if (!b) return;
+  state.libs = new Set([b.dataset.see]);
+  renderLibList(); updateValues();
+  mapState.map?.closePopup();
+  scrollTo({ top: 0, behavior: 'smooth' });
+  runSearch();
+});
+
+// ---------- langue ----------
 function renderLangDependent() {
   applyStatic(); renderPresets(); renderDurations(); renderTypes(); syncTimes(); syncPeople();
+  renderRecent(); renderLibList(); updateMapSub();
   if ($('.seg.open[data-seg="when"]')) renderCal();
 }
 $$('.lang-switch [data-lang]').forEach((b) => b.onclick = () => {
@@ -990,12 +1372,19 @@ $$('.lang-switch [data-lang]').forEach((b) => b.onclick = () => {
   lang = b.dataset.lang;
   localStorage.setItem('eff-lang', lang);
   renderLangDependent();
+  mapState.live.clear(); renderSide();
+  if (mapState.map) { mapState.map.closePopup(); refreshMarkers(); }
+  if (currentView === 'map' || last) loadLive().then(() => { if (last) render(); }); // statuts et horaires dans la nouvelle langue
   if (last) { render(); runSearch({ keepView: true }); } // relance pour avoir les noms de salles dans la nouvelle langue
   else renderIntro();
 });
 
 renderLangDependent(); renderIntro();
-if (params.get('dates')) libsReady.then(() => runSearch());
+libsReady.then(() => {
+  renderRecent();
+  if (params.get('dates')) runSearch();
+  else setView('map'); // à l'ouverture : la carte en direct
+});
 </script>
 </body>
 </html>

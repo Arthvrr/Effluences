@@ -20,7 +20,7 @@ function limited(fn) {
 }
 // Affluences traduit les noms de salles selon Accept-Language : anglais en mode EN,
 // italien d'origine sinon (en français, l'API mélange italien et anglais).
-const ACCEPT = { en: 'en-GB,en;q=0.9', fr: 'it-IT,it;q=0.9' };
+const ACCEPT = { en: 'en-GB,en;q=0.9', fr: 'it-IT,it;q=0.9', it: 'it-IT,it;q=0.9' };
 async function getJson(url, lang = 'fr') {
   return limited(async () => {
     const res = await fetch(url, { headers: { Accept: 'application/json', 'Accept-Language': ACCEPT[lang] || ACCEPT.fr }, signal: AbortSignal.timeout(15000) });
@@ -72,7 +72,7 @@ const infosFor = (lib, lang) =>
 export async function libraryTypes(lib, lang = 'fr') {
   // Le classement se fait toujours sur les noms italiens d'origine (les traductions anglaises
   // sont moins précises : « COMPUTERS », « GREEN Room »…). La langue ne sert qu'à l'affichage.
-  const [orig, shown] = await Promise.all([infosFor(lib, 'fr'), lang === 'fr' ? null : infosFor(lib, lang)]);
+  const [orig, shown] = await Promise.all([infosFor(lib, 'fr'), lang === 'en' ? infosFor(lib, 'en') : null]);
   const display = new Map((shown?.types || []).map((t) => [t.resource_type, t]));
   return (orig.types || []).map((t) => {
     const d = display.get(t.resource_type) || t;
@@ -148,4 +148,46 @@ export async function search(opts, onUpdate = () => {}) {
     onUpdate(snapshot());
   }));
   return snapshot();
+}
+
+// ---------- affluence en direct et horaires (widget officiel Affluences) ----------
+// La bibliothèque de l'université publie sur ses pages le widget « WebAPI » d'Affluences,
+// avec un token public par biblio. Ce widget est fait pour être intégré sur d'autres sites
+// (CORS ouvert) : il donne le taux d'occupation mesuré en direct et les horaires d'ouverture.
+const WEBAPI = 'https://webapi.affluences.com/api';
+const LIVE_TTL = 90 * 1000;         // taux d'occupation : 1 min 30
+const TIMETABLE_TTL = 60 * 60 * 1000; // horaires : 1 h
+
+async function webapi(path) {
+  return limited(async () => {
+    const res = await fetch(`${WEBAPI}/${path}`, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  });
+}
+
+/**
+ * Données en direct d'une biblio : { occupancy: 0-100 | null, state: { code, label } | null,
+ * week: [{ day, times: ['09:00','13:00',...] | null, today }] | null, updatedAt }.
+ */
+export async function liveData(lib, lang = 'fr', { fresh = false } = {}) {
+  if (!lib.token) return { occupancy: null, state: null, week: null, updatedAt: Date.now() };
+  const key = `${lang}:${lib.uuid}`;
+  if (fresh) memo.delete(`fill:${key}`);
+  const [fill, tt] = await Promise.all([
+    lib.occupancy ? cached(`fill:${key}`, LIVE_TTL, () => webapi(`fillRate?token=${lib.token}&lang=${lang}`)).catch(() => null) : null,
+    cached(`tt:${key}`, TIMETABLE_TTL, () => webapi(`timetable?token=${lib.token}&offset=0&index=0&days_number=7&lang=${lang}`)).catch(() => null),
+  ]);
+  let week = null;
+  if (tt && Array.isArray(tt.times)) {
+    const todayIdx = (new Date(`${tt.today}T12:00`).getDay() + 6) % 7; // semaine du lundi au dimanche
+    week = tt.times.map((times, i) => ({ day: (tt.localized_short_days || [])[i] || '', times: times && times.length ? times : null, today: i === todayIdx }));
+  }
+  const cs = fill?.current_state;
+  return {
+    occupancy: typeof fill?.progress === 'number' ? fill.progress : null,
+    state: cs ? { code: cs.state, label: cs.localized_state || '' } : null,
+    week,
+    updatedAt: Date.now(),
+  };
 }
